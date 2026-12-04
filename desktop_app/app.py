@@ -681,10 +681,10 @@ class PixMobDesktopWindow(QMainWindow):
         grid.setVerticalSpacing(8)
 
         self.edit_wifi_ssid = QLineEdit()
-        self.edit_wifi_ssid.setPlaceholderText("手机热点 / Wi-Fi 名称")
+        self.edit_wifi_ssid.setPlaceholderText("2.4 GHz Wi-Fi 名称")
 
         self.edit_wifi_pass = QLineEdit()
-        self.edit_wifi_pass.setPlaceholderText("热点密码")
+        self.edit_wifi_pass.setPlaceholderText("Wi-Fi 密码")
         self.edit_wifi_pass.setEchoMode(QLineEdit.EchoMode.PasswordEchoOnEdit)
 
         self.edit_bemfa_uid = QLineEdit()
@@ -698,9 +698,9 @@ class PixMobDesktopWindow(QMainWindow):
         self.edit_hmac_secret.setPlaceholderText("32 位随机密钥 (防他人伪造推送)")
         self.btn_gen_secret = QPushButton("🎲 随机生成")
 
-        grid.addWidget(QLabel("热点名称"), 0, 0)
+        grid.addWidget(QLabel("Wi-Fi 名称"), 0, 0)
         grid.addWidget(self.edit_wifi_ssid, 0, 1, 1, 2)
-        grid.addWidget(QLabel("热点密码"), 1, 0)
+        grid.addWidget(QLabel("Wi-Fi 密码"), 1, 0)
         grid.addWidget(self.edit_wifi_pass, 1, 1, 1, 2)
         grid.addWidget(QLabel("巴法云 UID"), 2, 0)
         grid.addWidget(self.edit_bemfa_uid, 2, 1, 1, 2)
@@ -710,7 +710,7 @@ class PixMobDesktopWindow(QMainWindow):
         grid.addWidget(self.edit_hmac_secret, 4, 1)
         grid.addWidget(self.btn_gen_secret, 4, 2)
         grid.setColumnStretch(1, 1)
-        outer.addWidget(self._wrap_card_layout("热点配网 & 云端密钥", grid))
+        outer.addWidget(self._wrap_card_layout("Wi-Fi 配网 & 云端密钥", grid))
 
         # 底部操作按钮
         self.btn_save_wireless = QPushButton("💾 保存并写入 ESP32")
@@ -1023,7 +1023,7 @@ class PixMobDesktopWindow(QMainWindow):
                 self,
                 "已保存本地配置",
                 "配置已保存到本机 ~/.pixmob_config.json（MCP Server 与云端测试可直接使用）。\n\n"
-                "如需把热点和巴法云配置刷入 ESP32 闪存，请先插上 USB 点击“连接 ESP32”后再点一次本按钮。",
+                "如需把 Wi-Fi 和巴法云配置刷入 ESP32 闪存，请先插上 USB 点击“连接 ESP32”后再点一次本按钮。",
             )
             return
 
@@ -1036,7 +1036,7 @@ class PixMobDesktopWindow(QMainWindow):
             self.serial.send_wifi_config(ssid, pwd)
         if uid and topic:
             self.serial.send_bemfa_config(uid, topic, sec)
-        self._append_log("[ESP32配网] 已将热点、巴法云与 HMAC 密钥写入 ESP32 闪存，正在自动联网订阅...")
+        self._append_log("[ESP32配网] 已将 Wi-Fi、巴法云与 HMAC 密钥写入 ESP32 闪存，正在自动联网订阅...")
 
     def _on_publock_toggled(self, checked: bool) -> None:
         if self.serial.is_connected:

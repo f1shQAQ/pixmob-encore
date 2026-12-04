@@ -25,7 +25,7 @@
 python --version
 ```
 
-**2. 检查手环链路。** 先在桌面控制台保存过巴法云配置，ESP32 已通电、连上热点、没有锁（`LOCK=0`），然后运行：
+**2. 检查手环链路。** 先在桌面控制台保存过巴法云配置，ESP32 已通电、连上 Wi-Fi、没有锁（`LOCK=0`），然后运行：
 
 ```powershell
 python agents/pixmob_cloud_client.py test
