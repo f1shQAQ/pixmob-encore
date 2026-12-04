@@ -78,7 +78,16 @@ flowchart TB
 | 冰蓝双闪 / 金色三连闪 / 红白爆闪 | 一般 / 重要 / 紧急提醒 |
 | 紫色慢闪三下 | 耗时任务做完了 |
 
-先完成[无线配网](docs/wireless.md)，再运行：
+先完成[无线配网](docs/wireless.md)，再把这段话发给你的 agent，让它自己接入：
+
+```text
+请把你自己接入我的 PixMob 手环，让你等我批准时手环自动亮灯。
+项目在 https://github.com/f1shQAQ/pixmob-encore，本机没有就克隆到 ~/pixmob-encore。
+照着 agents/integrations/INSTALL.md 做：先测试手环能不能亮，
+再给你自己装 hook，最后告诉我怎么验证。
+```
+
+也可以自己运行安装脚本：
 
 ```bash
 python agents/integrations/install_hooks.py install claude codex antigravity
