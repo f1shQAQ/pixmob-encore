@@ -32,12 +32,12 @@ The Weeknd 香港启德站给观众发的 PixMob 手环，散场后收不到信�
 ## 工作原理
 
 ```mermaid
-flowchart LR
+flowchart TB
     music["电脑里的音乐"] --> app["桌面控制台"]
-    app -- "USB 串口" --> esp["ESP32"]
-    agent["Claude Code、Codex、Grok 等"] -- "巴法云" --> esp
-    esp --> rf["CC1101 射频模块"]
-    rf -- "922.36 MHz" --> band(["PixMob 手环"])
+    agent["AI agent"] --> cloud["巴法云"]
+    app -- "USB 串口" --> esp["ESP32 + CC1101"]
+    cloud -- "手机热点" --> esp
+    esp -- "922.36 MHz" --> band(["PixMob 手环"])
 ```
 
 两边同时有指令时，ESP32 先播 agent 发来的灯光，播完自动切回音乐。
