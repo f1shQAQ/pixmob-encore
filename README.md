@@ -25,7 +25,7 @@ The Weeknd 香港启德站给观众发的 PixMob 手环，散场后收不到信�
 ## 功能
 
 - **音乐律动**：读取电脑正在播放的声音，按频谱和鼓点实时变色，内置 After Hours、Dawn FM、Blinding Lights 等主题。
-- **无线控制**：ESP32 连上手机热点后，不插电脑、只接充电宝也能远程点亮。
+- **无线控制**：ESP32 连上 Wi-Fi 后，不插电脑、只接充电宝也能远程点亮。
 - **AI agent 提醒灯**：Claude Code、Codex、Grok 等在等你批准、有重要消息或做完任务时，用不同的灯光提醒你。
 - **启德 10/30 现场灯光**：按现场视频逐秒取色，还原了 40 首歌的灯光。
 
@@ -36,7 +36,7 @@ flowchart TB
     music["电脑里的音乐"] --> app["桌面控制台"]
     agent["AI agent"] --> cloud["巴法云"]
     app -- "USB 串口" --> esp["ESP32 + CC1101"]
-    cloud -- "手机热点" --> esp
+    cloud -- "Wi-Fi" --> esp
     esp -- "922.36 MHz" --> band(["PixMob 手环"])
 ```
 
@@ -100,7 +100,7 @@ python agents/integrations/install_hooks.py install claude codex antigravity
 | 文档 | 内容 |
 | :--- | :--- |
 | [接线与烧录固件](docs/hardware.md) | 引脚对照表、Arduino IDE 设置 |
-| [无线控制](docs/wireless.md) | 手机热点和巴法云配网、安全防护、现场演示清单 |
+| [无线控制](docs/wireless.md) | Wi-Fi 和巴法云配网、安全防护、现场演示清单 |
 | [手环校准](docs/calibration.md) | 让屏幕预览和手环看起来一致 |
 | [接入 AI agent](agents/README.md) | 命令行、MCP Server、各 agent 的 hook |
 | [启德 10/30 灯光](kaitak_1030/README.md) | 灯光表是怎么做出来的 |
@@ -135,9 +135,9 @@ pixmob-encore
 </details>
 
 <details>
-<summary>ESP32 连不上手机热点</summary>
+<summary>ESP32 连不上 Wi-Fi</summary>
 
-ESP32 只支持 2.4 GHz Wi-Fi。在手机热点设置里打开「最大兼容性」，或者把频段改成 2.4 GHz。
+ESP32 只支持 2.4 GHz 频段，请确认它连的不是 5 GHz Wi-Fi。
 
 </details>
 
@@ -158,7 +158,7 @@ python desktop_app/tests/test_settings.py
 python kaitak_1030/tools/check_mode.py
 ```
 
-配置文件 `~/.pixmob_config.json` 里有热点密码和云端密钥，提 Issue 时不要贴出来。
+配置文件 `~/.pixmob_config.json` 里有 Wi-Fi 密码和云端密钥，提 Issue 时不要贴出来。
 
 ## 致谢
 
