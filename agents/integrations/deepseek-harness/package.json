@@ -1,0 +1,15 @@
+{
+  "name": "dsh-pixmob-approval",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness plugin: light a PixMob wristband while a tool call waits for human approval",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "cordis.patch.yml"],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

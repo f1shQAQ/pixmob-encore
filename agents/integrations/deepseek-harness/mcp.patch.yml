@@ -1,0 +1,12 @@
+# 可选：给 DeepSeek Harness 挂上 PixMob MCP Server（提醒灯 + 对话里的文字审批）。
+# 把这一行并入 $DSH_HOME/cordis.patch.yml（所有 profile）或 $DSH_HOME/profiles/<name>/cordis.patch.yml，
+# 不要直接覆盖已有文件。dsh 会去掉子进程里像密钥的环境变量，所以凭证请放在 ~/.pixmob_config.json 里。
+- insert:
+    - id: pixmob-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: pixmob
+        transport: stdio
+        command: python
+        args: ['/path/to/pixmob-encore/agents/mcp_server.py']
+        env: {}

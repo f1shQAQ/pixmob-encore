@@ -1,0 +1,47 @@
+{
+  "description": "PixMob 手环审批灯：Codex 请求批准时亮琥珀灯，批准后变绿，拒绝变红",
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py codex", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py codex", "timeout": 10, "async": true }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py codex", "timeout": 10, "async": true }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py codex", "timeout": 10, "async": true }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py codex", "timeout": 3 }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py codex", "timeout": 3 }
+        ]
+      }
+    ]
+  }
+}

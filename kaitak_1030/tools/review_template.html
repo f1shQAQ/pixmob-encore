@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>启德 10/30 核对</title>
+<style>
+:root{--bg:#0d0d10;--panel:#17171c;--line:#2a2a32;--text:#e9e9ee;--dim:#8d8d99;--accent:#ff2d55;--ok:#33d17a;--warn:#ffb020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(13,13,16,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .hint{color:var(--dim);font-size:12px;flex:1;min-width:260px}
+button{background:#24242c;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover{border-color:#555}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+#status{font-size:12px;color:var(--dim)}
+.wrap{display:grid;grid-template-columns:260px 1fr;gap:0}
+aside{position:sticky;top:57px;height:calc(100vh - 57px);overflow:auto;border-right:1px solid var(--line);padding:10px 8px}
+aside .song{display:flex;justify-content:space-between;gap:6px;padding:4px 8px;border-radius:5px;cursor:pointer;font-size:12.5px}
+aside .song:hover{background:#202028}
+aside .song .n{color:var(--dim)}
+aside .song.missing{color:var(--warn)}
+aside .song.missing .n::after{content:" 未分配"}
+main{padding:12px 20px 80px}
+.seg{display:grid;grid-template-columns:110px 1fr 300px;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:10px}
+.seg.newsong{margin-top:22px;border-color:#4a4a58}
+.seg.done{border-left:4px solid var(--ok)}
+.meta .idx{font-size:12px;color:var(--dim)}
+.meta .time{font-variant-numeric:tabular-nums;font-weight:600}
+.meta .dur{color:var(--dim);font-size:12px}
+.meta .sw{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.meta .sw span{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--dim)}
+.meta .sw i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.thumbs img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;cursor:zoom-in;background:#000}
+.ctl{display:flex;flex-direction:column;gap:8px}
+.ctl audio{width:100%;height:34px}
+.ctl select{width:100%;background:#0f0f13;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px;font:inherit}
+.ctl .row{display:flex;gap:6px}
+.ctl .row button{flex:1;font-size:12px;padding:5px 6px}
+.ctl .guess{font-size:11px;color:var(--dim)}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:10;cursor:zoom-out}
+#lightbox img{max-width:94vw;max-height:94vh}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}aside{display:none}.seg{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>启德 10/30 · 每段是哪首歌</h1>
+  <div class="hint">听一下每段的 15 秒音频，下拉框里选对应的歌（已按歌单顺序预填，只改错的）。一首歌被切成几段是正常的，都选同一首即可。「✓」= 这段确认过。</div>
+  <span id="status"></span>
+  <button id="save" class="primary">保存</button>
+</header>
+<div class="wrap">
+  <aside id="songs"></aside>
+  <main id="list"></main>
+</div>
+<div id="lightbox"><img alt=""></div>
+<script>
+const DATA = /*__DATA__*/null;
+const EXTRA = [{key:"interlude",title:"间奏 / 讲话 / 换场"}];
+const ALL = [...DATA.labels, ...EXTRA];
+const titleOf = k => (ALL.find(l => l.key === k) || {title: k}).title;
+const state = DATA.segments.map(s => ({label: s.guess, done: false}));
+const list = document.getElementById('list');
+const songsEl = document.getElementById('songs');
+const statusEl = document.getElementById('status');
+
+function optionsHtml(sel){
+  return ALL.map(l => `<option value="${l.key}"${l.key===sel?' selected':''}>${l.title}</option>`).join('');
+}
+function render(){
+  list.innerHTML = '';
+  DATA.segments.forEach((s, i) => {
+    const st = state[i];
+    const prev = i ? state[i-1].label : null;
+    const div = document.createElement('div');
+    div.className = 'seg' + (st.label !== prev ? ' newsong' : '') + (st.done ? ' done' : '');
+    div.id = 'seg' + i;
+    div.innerHTML = `
+      <div class="meta">
+        <div class="idx">#${i+1} · 片段 ${s.clip}</div>
+        <div class="time">${s.t}</div>
+        <div class="dur">${s.dur} 秒</div>
+        <div class="sw"><span><i style="background:${s.bright}"></i>最亮</span>${s.hues.map(h=>`<span><i style="background:${h.hex}"></i>${h.name}${h.pct}%</span>`).join('')}</div>
+      </div>
+      <div class="thumbs">${s.imgs.map(u=>`<img loading="lazy" src="${u}" alt="">`).join('')}</div>
+      <div class="ctl">
+        <audio controls preload="none" src="${s.audio}"></audio>
+        <select data-i="${i}">${optionsHtml(st.label)}</select>
+        <div class="row">
+          <button data-act="up" data-i="${i}">↑ 同上一段</button>
+          <button data-act="done" data-i="${i}">${st.done?'✓ 已确认':'✓ 确认'}</button>
+        </div>
+        <div class="guess">${st.label===s.guess?'预填':'已修改（预填：'+titleOf(s.guess)+'）'}</div>
+      </div>`;
+    list.appendChild(div);
+  });
+  renderSongs();
+}
+function renderSongs(){
+  const tot = {}, first = {};
+  DATA.segments.forEach((s,i)=>{const k=state[i].label; tot[k]=(tot[k]||0)+s.dur; if(first[k]===undefined) first[k]=i;});
+  songsEl.innerHTML = ALL.map(l => {
+    const sec = tot[l.key]||0;
+    const miss = !sec && /^\d+$/.test(l.key);
+    return `<div class="song${miss?' missing':''}" data-k="${l.key}"><span>${l.title}</span><span class="n">${sec?Math.round(sec/6)/10+'′':''}</span></div>`;
+  }).join('');
+  songsEl.querySelectorAll('.song').forEach(el => el.onclick = () => {
+    const i = first[el.dataset.k]; if(i!==undefined) document.getElementById('seg'+i).scrollIntoView({behavior:'smooth',block:'center'});
+  });
+  const done = state.filter(s=>s.done).length;
+  statusEl.textContent = `已确认 ${done}/${state.length} 段`;
+}
+list.addEventListener('change', e => {
+  if(e.target.tagName==='SELECT'){const i=+e.target.dataset.i; state[i].label=e.target.value; state[i].done=true; keepScroll(render);}
+});
+list.addEventListener('click', e => {
+  const b = e.target.closest('button'); const img = e.target.closest('img');
+  if(img){const lb=document.getElementById('lightbox'); lb.querySelector('img').src=img.src; lb.style.display='flex'; return;}
+  if(!b) return; const i=+b.dataset.i;
+  if(b.dataset.act==='up' && i>0){state[i].label=state[i-1].label; state[i].done=true;}
+  if(b.dataset.act==='done'){state[i].done=!state[i].done;}
+  keepScroll(render);
+});
+document.getElementById('lightbox').onclick = e => e.currentTarget.style.display='none';
+document.addEventListener('play', e => { document.querySelectorAll('audio').forEach(a => { if(a!==e.target) a.pause(); }); }, true);
+function keepScroll(fn){const y=scrollY; fn(); scrollTo(0,y);}
+
+function payload(){
+  return {show:'2026-10-30', segments: DATA.segments.map((s,i)=>({id:s.id,start:s.start,end:s.end,t:s.t,label:state[i].label,title:titleOf(state[i].label),done:state[i].done}))};
+}
+document.getElementById('save').onclick = async () => {
+  const body = JSON.stringify(payload(), null, 1);
+  try{
+    const r = await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body});
+    if(!r.ok) throw new Error(r.status);
+    statusEl.textContent = '已保存 ✓ ' + new Date().toLocaleTimeString();
+  }catch(err){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));
+    a.download='labels_1030.json'; a.click();
+    statusEl.textContent = '没连上本地服务，已改为下载 labels_1030.json';
+  }
+};
+(async () => {
+  try{
+    const r = await fetch('/labels'); if(r.ok){const saved=await r.json();
+      saved.segments.forEach(x=>{const i=DATA.segments.findIndex(s=>s.id===x.id&&s.start===x.start); if(i>=0){state[i].label=x.label; state[i].done=x.done;}});}
+  }catch(e){}
+  render();
+})();
+</script>
+</body>
+</html>

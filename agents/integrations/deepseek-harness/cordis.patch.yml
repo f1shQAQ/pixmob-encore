@@ -1,0 +1,8 @@
+# dsh plugin add 安装本目录后由 bundle 自动加载。
+# hookScript 必须是绝对路径；python 不在 PATH 里时把 python 改成解释器的完整路径。
+- insert:
+    - id: pixmob-approval
+      name: dsh-pixmob-approval
+      config:
+        python: python
+        hookScript: /path/to/pixmob-encore/agents/pixmob_hook.py

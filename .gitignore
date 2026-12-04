@@ -1,0 +1,25 @@
+# 密钥与个人数据。新版存在用户目录，这里防止旧版留在项目里的文件被提交
+local_config.json
+band_calibration.json
+.env
+*.secret
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.venv_mac/
+venv/
+env/
+.DS_Store
+
+# 编译产物与临时测试文件
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+
+# 启德 10/30 核对页（含现场音视频片段，不能公开）
+kaitak_1030/review/
+kaitak_1030/work/

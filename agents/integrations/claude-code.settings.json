@@ -1,0 +1,57 @@
+{
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py claude", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py claude", "timeout": 10, "async": true }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py claude", "timeout": 10, "async": true }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py claude", "timeout": 10, "async": true }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py claude", "timeout": 10, "async": true }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py claude", "timeout": 10, "async": true }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt|idle_prompt",
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py claude", "timeout": 10, "async": true }
+        ]
+      }
+    ]
+  }
+}

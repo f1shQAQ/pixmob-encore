@@ -1,0 +1,27 @@
+{
+  "pixmob-approval-light": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py antigravity", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py antigravity", "timeout": 10 }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py antigravity", "timeout": 10 }
+    ],
+    "Stop": [
+      { "type": "command", "command": "python /path/to/pixmob-encore/agents/pixmob_hook.py antigravity", "timeout": 10 }
+    ]
+  }
+}

@@ -1,0 +1,4797 @@
+{
+ "show": "The Weeknd · After Hours Til Dawn · 香港启德主场馆 2026-10-30",
+ "method": "现场 4K 视频逐秒取色（饱和高亮像素色相直方图）+ 人工核对歌曲分段；效果类型由 ~1fps 采样推断",
+ "songs": [
+  {
+   "n": 1,
+   "title": "Baptized in Fear",
+   "captured": true,
+   "clock": "20:23:11",
+   "duration": 143,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.751
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      191
+     ],
+     "name": "青绿",
+     "share": 0.243
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.155,
+    "brightness_cv": 0.43,
+    "brightness_jump": 0.255
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 143,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.751
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.243
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Open Hearts",
+   "captured": true,
+   "clock": "20:25:34",
+   "duration": 181,
+   "palette": [
+    {
+     "rgb": [
+      191,
+      0,
+      255
+     ],
+     "name": "紫",
+     "share": 0.393
+    },
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.12
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.107
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      191
+     ],
+     "name": "青绿",
+     "share": 0.104
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.528,
+    "brightness_cv": 0.363,
+    "brightness_jump": 0.368
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 103,
+     "palette": [
+      {
+       "rgb": [
+        191,
+        0,
+        255
+       ],
+       "name": "紫",
+       "share": 0.409
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.149
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.145
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 103,
+     "duration": 33,
+     "palette": [
+      {
+       "rgb": [
+        191,
+        0,
+        255
+       ],
+       "name": "紫",
+       "share": 0.595
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.123
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.1
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 136,
+     "duration": 45,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.621
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.368
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Wake Me Up",
+   "captured": true,
+   "clock": "20:28:35",
+   "duration": 247,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.305
+    },
+    {
+     "rgb": [
+      255,
+      0,
+      63
+     ],
+     "name": "玫红",
+     "share": 0.229
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.211
+    },
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.135
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.443,
+    "brightness_cv": 0.542,
+    "brightness_jump": 0.475
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 29,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.521
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.451
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 29,
+     "duration": 37,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.506
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.154
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.114
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 66,
+     "duration": 33,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.203
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.163
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.163
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 99,
+     "duration": 30,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.711
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.244
+      }
+     ],
+     "effect": "breathe"
+    },
+    {
+     "offset": 129,
+     "duration": 79,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.429
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.336
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.095
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 208,
+     "duration": 39,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.609
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.121
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.115
+      }
+     ],
+     "effect": "strobe"
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "After Hours",
+   "captured": true,
+   "clock": "20:32:42",
+   "duration": 181,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.823
+    }
+   ],
+   "effect": {
+    "kind": "strobe",
+    "color_switch_rate": 0.189,
+    "brightness_cv": 0.441,
+    "brightness_jump": 0.377
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 100,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.744
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.103
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.086
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 100,
+     "duration": 81,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.921
+      }
+     ],
+     "effect": "strobe"
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Starboy",
+   "captured": true,
+   "clock": "20:35:43",
+   "duration": 166,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.638
+    },
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.284
+    }
+   ],
+   "effect": {
+    "kind": "strobe",
+    "color_switch_rate": 0.097,
+    "brightness_cv": 0.415,
+    "brightness_jump": 0.372
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 101,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.768
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.123
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.088
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 101,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.749
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.244
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 126,
+     "duration": 40,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.79
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.124
+      }
+     ],
+     "effect": "strobe"
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Heartless",
+   "captured": true,
+   "clock": "20:38:29",
+   "duration": 185,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.822
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      191
+     ],
+     "name": "青绿",
+     "share": 0.157
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.137,
+    "brightness_cv": 0.278,
+    "brightness_jump": 0.262
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 99,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.846
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.137
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 99,
+     "duration": 86,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.789
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.183
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "title": "Faith",
+   "captured": true,
+   "clock": "20:41:34",
+   "duration": 242,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.899
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      191
+     ],
+     "name": "青绿",
+     "share": 0.086
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.008,
+    "brightness_cv": 0.273,
+    "brightness_jump": 0.131
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 242,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.899
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.086
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "title": "Cry for Me",
+   "captured": true,
+   "clock": "20:45:36",
+   "duration": 75,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.561
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      191
+     ],
+     "name": "青绿",
+     "share": 0.293
+    }
+   ],
+   "effect": {
+    "kind": "strobe",
+    "color_switch_rate": 0.392,
+    "brightness_cv": 0.475,
+    "brightness_jump": 0.456
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 49,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.479
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.309
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.116
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 49,
+     "duration": 26,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.673
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.271
+      }
+     ],
+     "effect": "strobe"
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "title": "São Paulo",
+   "captured": true,
+   "clock": "20:46:51",
+   "duration": 197,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.284
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.242
+    },
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.159
+    },
+    {
+     "rgb": [
+      255,
+      0,
+      63
+     ],
+     "name": "玫红",
+     "share": 0.12
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.699,
+    "brightness_cv": 0.395,
+    "brightness_jump": 0.386
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 32,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.538
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.252
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.128
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 32,
+     "duration": 37,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.296
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.231
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.164
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 69,
+     "duration": 38,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.39
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.196
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.16
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 107,
+     "duration": 56,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.372
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.193
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.112
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 163,
+     "duration": 34,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.314
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.252
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.137
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "title": "Until We're Skin & Bones",
+   "captured": true,
+   "clock": "20:50:08",
+   "duration": 53,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.556
+    },
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.135
+    },
+    {
+     "rgb": [
+      0,
+      191,
+      255
+     ],
+     "name": "青",
+     "share": 0.084
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.559,
+    "brightness_cv": 0.507,
+    "brightness_jump": 0.482
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 28,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.399
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.165
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.124
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 28,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.89
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "title": "Take My Breath",
+   "captured": true,
+   "clock": "20:51:01",
+   "duration": 217,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.472
+    },
+    {
+     "rgb": [
+      255,
+      0,
+      63
+     ],
+     "name": "玫红",
+     "share": 0.352
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.444,
+    "brightness_cv": 0.474,
+    "brightness_jump": 0.439
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 27,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.719
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.221
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 27,
+     "duration": 29,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.544
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.325
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 56,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.355
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.214
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.126
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 81,
+     "duration": 31,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.848
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.097
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 112,
+     "duration": 35,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.406
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.361
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.12
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 147,
+     "duration": 70,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.528
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.389
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "title": "Sacrifice",
+   "captured": true,
+   "clock": "20:54:38",
+   "duration": 208,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.557
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      191
+     ],
+     "name": "青绿",
+     "share": 0.264
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.304,
+    "brightness_cv": 0.456,
+    "brightness_jump": 0.29
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 53,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.512
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.353
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 53,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.389
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.362
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.089
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 78,
+     "duration": 64,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.62
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.255
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 142,
+     "duration": 66,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.58
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.28
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 13,
+   "title": "How Do I Make You Love Me?",
+   "captured": true,
+   "clock": "20:58:06",
+   "duration": 163,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      0,
+      63
+     ],
+     "name": "玫红",
+     "share": 0.706
+    },
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.273
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.321,
+    "brightness_cv": 0.289,
+    "brightness_jump": 0.208
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 38,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.783
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.214
+      }
+     ],
+     "effect": "breathe"
+    },
+    {
+     "offset": 38,
+     "duration": 32,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.912
+      }
+     ],
+     "effect": "breathe"
+    },
+    {
+     "offset": 70,
+     "duration": 31,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.482
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.441
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 101,
+     "duration": 37,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.521
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.471
+      }
+     ],
+     "effect": "breathe"
+    },
+    {
+     "offset": 138,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.526
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.388
+      },
+      {
+       "rgb": [
+        255,
+        240,
+        225
+       ],
+       "name": "白",
+       "share": 0.32
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 14,
+   "title": "[TAPE] Tokyo",
+   "captured": true,
+   "clock": "21:00:49",
+   "duration": 77,
+   "palette": [
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.371
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.274
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      191
+     ],
+     "name": "青绿",
+     "share": 0.107
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.105
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.447,
+    "brightness_cv": 0.41,
+    "brightness_jump": 0.385
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 28,
+     "palette": [
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.651
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.093
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.085
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 28,
+     "duration": 49,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.485
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.144
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.143
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 15,
+   "title": "Can't Feel My Face",
+   "captured": true,
+   "clock": "21:02:06",
+   "duration": 156,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.598
+    },
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.275
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.439,
+    "brightness_cv": 0.423,
+    "brightness_jump": 0.337
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 38,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.766
+      },
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.097
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 38,
+     "duration": 54,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.67
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.194
+      },
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.098
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 92,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.98
+      }
+     ],
+     "effect": "breathe"
+    },
+    {
+     "offset": 117,
+     "duration": 39,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.419
+      },
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.377
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.106
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 16,
+   "title": "Lost in the Fire",
+   "captured": true,
+   "clock": "21:04:42",
+   "duration": 233,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      0,
+      63
+     ],
+     "name": "玫红",
+     "share": 0.512
+    },
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.301
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.324,
+    "brightness_cv": 0.314,
+    "brightness_jump": 0.216
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 45,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.632
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.272
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 45,
+     "duration": 39,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.465
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        191
+       ],
+       "name": "品红",
+       "share": 0.237
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.08
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 84,
+     "duration": 149,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.63
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.348
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 17,
+   "title": "Often",
+   "captured": true,
+   "clock": "21:08:35",
+   "duration": 164,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.442
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      191
+     ],
+     "name": "青绿",
+     "share": 0.431
+    }
+   ],
+   "effect": {
+    "kind": "strobe",
+    "color_switch_rate": 0.258,
+    "brightness_cv": 0.446,
+    "brightness_jump": 0.418
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 121,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.521
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.435
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 121,
+     "duration": 43,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.422
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.294
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.206
+      }
+     ],
+     "effect": "strobe"
+    }
+   ]
+  },
+  {
+   "n": 18,
+   "title": "Given Up on Me",
+   "captured": true,
+   "clock": "21:11:19",
+   "duration": 92,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.723
+    },
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.26
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.22,
+    "brightness_cv": 0.439,
+    "brightness_jump": 0.218
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 36,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.969
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 36,
+     "duration": 56,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.637
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.347
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 19,
+   "title": "I Was Never There",
+   "captured": true,
+   "clock": "21:12:51",
+   "duration": 174,
+   "palette": [
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.485
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.471
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.543,
+    "brightness_cv": 0.327,
+    "brightness_jump": 0.286
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 26,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.686
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.086
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.084
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 26,
+     "duration": 148,
+     "palette": [
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.532
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.445
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 20,
+   "title": "[TAPE] Given Up on Me",
+   "captured": true,
+   "clock": "21:15:45",
+   "duration": 56,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.811
+    }
+   ],
+   "effect": {
+    "kind": "strobe",
+    "color_switch_rate": 0.364,
+    "brightness_cv": 0.588,
+    "brightness_jump": 0.596
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 56,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.811
+      }
+     ],
+     "effect": "strobe"
+    }
+   ]
+  },
+  {
+   "n": 21,
+   "title": "The Hills",
+   "captured": true,
+   "clock": "21:16:41",
+   "duration": 206,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.532
+    },
+    {
+     "rgb": [
+      255,
+      0,
+      63
+     ],
+     "name": "玫红",
+     "share": 0.272
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.095
+    }
+   ],
+   "effect": {
+    "kind": "strobe",
+    "color_switch_rate": 0.298,
+    "brightness_cv": 0.487,
+    "brightness_jump": 0.365
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 70,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.44
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.374
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.084
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 70,
+     "duration": 32,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.775
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.223
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 102,
+     "duration": 36,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.335
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.281
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.208
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 138,
+     "duration": 32,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.692
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.14
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 170,
+     "duration": 36,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.744
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.231
+      }
+     ],
+     "effect": "breathe"
+    }
+   ]
+  },
+  {
+   "n": 22,
+   "title": "Timeless",
+   "captured": true,
+   "clock": "21:20:07",
+   "duration": 67,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.78
+    },
+    {
+     "rgb": [
+      0,
+      191,
+      255
+     ],
+     "name": "青",
+     "share": 0.087
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.409,
+    "brightness_cv": 0.557,
+    "brightness_jump": 0.586
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 67,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.78
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.087
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 23,
+   "title": "Kiss Land",
+   "captured": true,
+   "clock": "21:21:14",
+   "duration": 30,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.336
+    },
+    {
+     "rgb": [
+      255,
+      191,
+      0
+     ],
+     "name": "橙",
+     "share": 0.327
+    },
+    {
+     "rgb": [
+      63,
+      255,
+      0
+     ],
+     "name": "黄绿",
+     "share": 0.088
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.75,
+    "brightness_cv": 0.685,
+    "brightness_jump": 0.654
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 30,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.336
+      },
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.327
+      },
+      {
+       "rgb": [
+        63,
+        255,
+        0
+       ],
+       "name": "黄绿",
+       "share": 0.088
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 24,
+   "title": "Creepin'",
+   "captured": true,
+   "clock": "21:21:44",
+   "duration": 116,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      255,
+      191
+     ],
+     "name": "青绿",
+     "share": 0.454
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.39
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.461,
+    "brightness_cv": 0.314,
+    "brightness_jump": 0.342
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 116,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.454
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.39
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 25,
+   "title": "One of the Girls",
+   "captured": true,
+   "clock": "21:23:40",
+   "duration": 378,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.858
+    },
+    {
+     "rgb": [
+      0,
+      191,
+      255
+     ],
+     "name": "青",
+     "share": 0.108
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.011,
+    "brightness_cv": 0.45,
+    "brightness_jump": 0.155
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 378,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.858
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.108
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 26,
+   "title": "[TAPE] Hong Kong",
+   "captured": true,
+   "note": "10/30 放录音，未现场演唱（用户现场确认）",
+   "clock": "21:29:58",
+   "duration": 216,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.677
+    },
+    {
+     "rgb": [
+      0,
+      191,
+      255
+     ],
+     "name": "青",
+     "share": 0.089
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.126,
+    "brightness_cv": 0.354,
+    "brightness_jump": 0.17
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.861
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 25,
+     "duration": 191,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.657
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.098
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 27,
+   "title": "Out of Time",
+   "captured": true,
+   "clock": "21:33:34",
+   "duration": 211,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.959
+    }
+   ],
+   "effect": {
+    "kind": "strobe",
+    "color_switch_rate": 0.0,
+    "brightness_cv": 0.352,
+    "brightness_jump": 0.309
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 211,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.959
+      }
+     ],
+     "effect": "strobe"
+    }
+   ]
+  },
+  {
+   "n": 28,
+   "title": "I Feel It Coming",
+   "captured": true,
+   "clock": "21:37:05",
+   "duration": 162,
+   "palette": [
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.52
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.14
+    },
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.137
+    },
+    {
+     "rgb": [
+      191,
+      0,
+      255
+     ],
+     "name": "紫",
+     "share": 0.096
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.356,
+    "brightness_cv": 0.256,
+    "brightness_jump": 0.197
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 40,
+     "palette": [
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.486
+      },
+      {
+       "rgb": [
+        191,
+        0,
+        255
+       ],
+       "name": "紫",
+       "share": 0.171
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.124
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 40,
+     "duration": 60,
+     "palette": [
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.639
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.231
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 100,
+     "duration": 37,
+     "palette": [
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.463
+      },
+      {
+       "rgb": [
+        191,
+        0,
+        255
+       ],
+       "name": "紫",
+       "share": 0.165
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.136
+      }
+     ],
+     "effect": "breathe"
+    },
+    {
+     "offset": 137,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.762
+      }
+     ],
+     "effect": "breathe"
+    }
+   ]
+  },
+  {
+   "n": 29,
+   "title": "Die for You",
+   "captured": true,
+   "clock": "21:39:47",
+   "duration": 263,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.481
+    },
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.173
+    },
+    {
+     "rgb": [
+      255,
+      0,
+      63
+     ],
+     "name": "玫红",
+     "share": 0.161
+    },
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.107
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.282,
+    "brightness_cv": 0.404,
+    "brightness_jump": 0.191
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 54,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.995
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 54,
+     "duration": 73,
+     "palette": [
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.453
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.372
+      }
+     ],
+     "effect": "breathe"
+    },
+    {
+     "offset": 127,
+     "duration": 31,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.508
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.321
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 158,
+     "duration": 48,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.384
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.227
+      },
+      {
+       "rgb": [
+        191,
+        0,
+        255
+       ],
+       "name": "紫",
+       "share": 0.105
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 206,
+     "duration": 32,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.394
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.339
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.124
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 238,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.855
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.143
+      }
+     ],
+     "effect": "strobe"
+    }
+   ]
+  },
+  {
+   "n": 30,
+   "title": "Is There Someone Else?",
+   "captured": true,
+   "clock": "21:44:10",
+   "duration": 332,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.835
+    },
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.125
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.03,
+    "brightness_cv": 0.272,
+    "brightness_jump": 0.084
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 332,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.835
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.125
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 31,
+   "title": "Wicked Games",
+   "captured": true,
+   "clock": "21:49:42",
+   "duration": 55,
+   "palette": [
+    {
+     "rgb": [
+      63,
+      0,
+      255
+     ],
+     "name": "蓝",
+     "share": 0.674
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.259
+    }
+   ],
+   "effect": {
+    "kind": "breathe",
+    "color_switch_rate": 0.056,
+    "brightness_cv": 0.147,
+    "brightness_jump": 0.06
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 55,
+     "palette": [
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.674
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.259
+      }
+     ],
+     "effect": "breathe"
+    }
+   ]
+  },
+  {
+   "n": 32,
+   "title": "Call Out My Name",
+   "captured": true,
+   "clock": "21:50:37",
+   "duration": 177,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.786
+    },
+    {
+     "rgb": [
+      255,
+      0,
+      63
+     ],
+     "name": "玫红",
+     "share": 0.126
+    }
+   ],
+   "effect": {
+    "kind": "strobe",
+    "color_switch_rate": 0.057,
+    "brightness_cv": 0.442,
+    "brightness_jump": 0.4
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 177,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.786
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.126
+      }
+     ],
+     "effect": "strobe"
+    }
+   ]
+  },
+  {
+   "n": 33,
+   "title": "The Abyss",
+   "captured": true,
+   "clock": "21:53:34",
+   "duration": 189,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.761
+    }
+   ],
+   "effect": {
+    "kind": "strobe",
+    "color_switch_rate": 0.162,
+    "brightness_cv": 0.502,
+    "brightness_jump": 0.526
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 97,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.927
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 97,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.351
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.288
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.171
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 122,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.45
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.309
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.099
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 147,
+     "duration": 42,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.905
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 34,
+   "title": "[TAPE] Professional",
+   "captured": true,
+   "clock": "21:56:43",
+   "duration": 38,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      191,
+      255
+     ],
+     "name": "青",
+     "share": 0.355
+    },
+    {
+     "rgb": [
+      255,
+      191,
+      0
+     ],
+     "name": "橙",
+     "share": 0.3
+    },
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.223
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.189,
+    "brightness_cv": 0.254,
+    "brightness_jump": 0.129
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 38,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.355
+      },
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.3
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.223
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 35,
+   "title": "Save Your Tears",
+   "captured": true,
+   "clock": "21:57:21",
+   "duration": 170,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      191,
+      255
+     ],
+     "name": "青",
+     "share": 0.361
+    },
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.187
+    },
+    {
+     "rgb": [
+      255,
+      191,
+      0
+     ],
+     "name": "橙",
+     "share": 0.144
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.101
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.473,
+    "brightness_cv": 0.409,
+    "brightness_jump": 0.439
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 54,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.323
+      },
+      {
+       "rgb": [
+        63,
+        255,
+        0
+       ],
+       "name": "黄绿",
+       "share": 0.235
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.163
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 54,
+     "duration": 41,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.438
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.15
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.147
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 95,
+     "duration": 75,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.435
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.214
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.135
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 36,
+   "title": "Less Than Zero",
+   "captured": true,
+   "clock": "22:00:11",
+   "duration": 236,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.864
+    }
+   ],
+   "effect": {
+    "kind": "pulse",
+    "color_switch_rate": 0.021,
+    "brightness_cv": 0.229,
+    "brightness_jump": 0.142
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 236,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.864
+      }
+     ],
+     "effect": "pulse"
+    }
+   ]
+  },
+  {
+   "n": 37,
+   "title": "Blinding Lights",
+   "captured": true,
+   "clock": "22:04:07",
+   "duration": 229,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      0,
+      63
+     ],
+     "name": "玫红",
+     "share": 0.375
+    },
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.228
+    },
+    {
+     "rgb": [
+      255,
+      191,
+      0
+     ],
+     "name": "橙",
+     "share": 0.189
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.11
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.434,
+    "brightness_cv": 0.48,
+    "brightness_jump": 0.248
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 45,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.63
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.272
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 45,
+     "duration": 52,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.621
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.198
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.091
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 97,
+     "duration": 64,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.249
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.222
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.212
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 161,
+     "duration": 68,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.435
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.307
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.098
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 38,
+   "title": "Adaptation",
+   "captured": true,
+   "clock": "22:07:56",
+   "duration": 227,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.453
+    },
+    {
+     "rgb": [
+      255,
+      191,
+      0
+     ],
+     "name": "橙",
+     "share": 0.264
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.199
+    },
+    {
+     "rgb": [
+      255,
+      240,
+      225
+     ],
+     "name": "白",
+     "share": 0.257
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.583,
+    "brightness_cv": 0.369,
+    "brightness_jump": 0.261
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 200,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.473
+      },
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.35
+      },
+      {
+       "rgb": [
+        255,
+        240,
+        225
+       ],
+       "name": "白",
+       "share": 0.271
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 200,
+     "duration": 27,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.461
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.416
+      },
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.109
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 39,
+   "title": "House of Balloons",
+   "captured": true,
+   "clock": "22:11:43",
+   "duration": 234,
+   "palette": [
+    {
+     "rgb": [
+      0,
+      255,
+      63
+     ],
+     "name": "绿",
+     "share": 0.469
+    },
+    {
+     "rgb": [
+      0,
+      255,
+      191
+     ],
+     "name": "青绿",
+     "share": 0.349
+    },
+    {
+     "rgb": [
+      0,
+      191,
+      255
+     ],
+     "name": "青",
+     "share": 0.16
+    }
+   ],
+   "effect": {
+    "kind": "strobe",
+    "color_switch_rate": 0.385,
+    "brightness_cv": 0.729,
+    "brightness_jump": 0.522
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.405
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.301
+      },
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.182
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 25,
+     "duration": 36,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        191,
+        0
+       ],
+       "name": "橙",
+       "share": 0.334
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.275
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.217
+      }
+     ],
+     "effect": "breathe"
+    },
+    {
+     "offset": 61,
+     "duration": 27,
+     "palette": [
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.712
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.224
+      }
+     ],
+     "effect": "breathe"
+    },
+    {
+     "offset": 88,
+     "duration": 69,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.845
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.122
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 157,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.665
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.24
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.093
+      }
+     ],
+     "effect": "strobe"
+    },
+    {
+     "offset": 182,
+     "duration": 26,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.486
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.468
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 208,
+     "duration": 26,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        255,
+        191
+       ],
+       "name": "青绿",
+       "share": 0.493
+      },
+      {
+       "rgb": [
+        0,
+        191,
+        255
+       ],
+       "name": "青",
+       "share": 0.325
+      },
+      {
+       "rgb": [
+        0,
+        255,
+        63
+       ],
+       "name": "绿",
+       "share": 0.172
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  },
+  {
+   "n": 40,
+   "title": "Moth to a Flame",
+   "captured": true,
+   "clock": "22:15:37",
+   "duration": 298,
+   "palette": [
+    {
+     "rgb": [
+      255,
+      63,
+      0
+     ],
+     "name": "红",
+     "share": 0.42
+    },
+    {
+     "rgb": [
+      255,
+      0,
+      63
+     ],
+     "name": "玫红",
+     "share": 0.267
+    },
+    {
+     "rgb": [
+      0,
+      63,
+      255
+     ],
+     "name": "天蓝",
+     "share": 0.109
+    }
+   ],
+   "effect": {
+    "kind": "beat_cycle",
+    "color_switch_rate": 0.448,
+    "brightness_cv": 0.422,
+    "brightness_jump": 0.256
+   },
+   "sections": [
+    {
+     "offset": 0,
+     "duration": 38,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.505
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.25
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.084
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 38,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.424
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.405
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 63,
+     "duration": 33,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.438
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.29
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        191
+       ],
+       "name": "品红",
+       "share": 0.128
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 96,
+     "duration": 31,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.282
+      },
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.219
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        191
+       ],
+       "name": "品红",
+       "share": 0.204
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 127,
+     "duration": 31,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.451
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.235
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.152
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 158,
+     "duration": 33,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.526
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.47
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 191,
+     "duration": 37,
+     "palette": [
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.688
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.159
+      }
+     ],
+     "effect": "pulse"
+    },
+    {
+     "offset": 228,
+     "duration": 45,
+     "palette": [
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.3
+      },
+      {
+       "rgb": [
+        255,
+        63,
+        0
+       ],
+       "name": "红",
+       "share": 0.222
+      },
+      {
+       "rgb": [
+        255,
+        0,
+        63
+       ],
+       "name": "玫红",
+       "share": 0.172
+      }
+     ],
+     "effect": "beat_cycle"
+    },
+    {
+     "offset": 273,
+     "duration": 25,
+     "palette": [
+      {
+       "rgb": [
+        63,
+        0,
+        255
+       ],
+       "name": "蓝",
+       "share": 0.618
+      },
+      {
+       "rgb": [
+        0,
+        63,
+        255
+       ],
+       "name": "天蓝",
+       "share": 0.25
+      },
+      {
+       "rgb": [
+        255,
+        240,
+        225
+       ],
+       "name": "白",
+       "share": 0.68
+      }
+     ],
+     "effect": "beat_cycle"
+    }
+   ]
+  }
+ ]
+}
