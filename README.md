@@ -57,7 +57,9 @@ flowchart TB
 ## 快速开始
 
 1. **接线并烧录固件**，步骤见[接线与烧录固件](docs/hardware.md)。
-2. **启动桌面控制台**，需要 Python 3.10 以上。Windows 双击 `start_windows.bat`，macOS 双击 `start_macos.command`，第一次会自动安装依赖。也可以手动运行：
+2. **启动桌面控制台**。不想装 Python 的话，直接到 [Releases](https://github.com/f1shQAQ/pixmob-encore/releases) 下载打包好的程序：Windows 用 `.exe`，Apple Silicon 的 Mac 用 `macOS-arm64.dmg`，Intel 的 Mac 用 `macOS-x86_64.dmg`，Linux 用 `.tar.gz`（解压后运行，Ubuntu / Debian 需要先装：`sudo apt install libportaudio2 libegl1 libxcb-cursor0`）。
+
+   从源码运行需要 Python 3.10 以上。Windows 双击 `start_windows.bat`，macOS 双击 `start_macos.command`，第一次会自动安装依赖。也可以手动运行：
 
    ```bash
    pip install -r desktop_app/requirements.txt
@@ -114,6 +116,7 @@ pixmob-encore
 ├── agents/                  命令行、MCP Server 和各 agent 的 hook
 ├── kaitak_1030/             启德 10/30 灯光表和生成脚本
 ├── docs/                    使用文档
+├── packaging/               Windows / macOS / Linux 打包脚本
 ├── start_windows.bat        Windows 启动脚本
 └── start_macos.command      macOS 启动脚本
 ```
@@ -144,7 +147,9 @@ ESP32 只支持 2.4 GHz 频段，请确认它连的不是 5 GHz Wi-Fi。
 <details>
 <summary>macOS 上手环不跟着音乐变色</summary>
 
-读取系统声音需要装 [BlackHole](https://github.com/ExistentialAudio/BlackHole) 这类虚拟声卡，否则用的是麦克风。用麦克风时，要在「系统设置 → 隐私与安全性 → 麦克风」里允许终端或 Python。
+macOS 13 及以上默认用系统自带的 ScreenCaptureKit 内录电脑声音，不用再装 BlackHole。第一次点「开始音乐监听」时系统会请求权限，要在「系统设置 → 隐私与安全性 → 屏幕与系统录音」（旧版叫「屏幕录制」）里允许 PixMob Encore；用 `start_macos.command` 启动的话，允许的是「终端」。授权后要彻底退出程序再打开。
+
+macOS 12 及以下没有这个接口，只能装 [BlackHole](https://github.com/ExistentialAudio/BlackHole) 这类虚拟声卡，或者在「音频源」里选麦克风。用麦克风时，要在「系统设置 → 隐私与安全性 → 麦克风」里允许终端或 Python。
 
 </details>
 

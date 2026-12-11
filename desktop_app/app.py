@@ -447,7 +447,7 @@ class PixMobDesktopWindow(QMainWindow):
 
         # 音频设备行
         audio_row = QHBoxLayout()
-        audio_lbl = QLabel("音频输入:" if IS_MACOS else "监听声卡:")
+        audio_lbl = QLabel("音频源:" if IS_MACOS else "监听声卡:")
         self.audio_combo = QComboBox()
         self.btn_refresh_audio = QPushButton("刷新")
         self.btn_refresh_audio.setFixedWidth(64)
@@ -1350,7 +1350,7 @@ class PixMobDesktopWindow(QMainWindow):
             self._append_log("[音频] 已停止音乐监听并关闭手环灯光。")
 
     def _on_audio_started(self, dev_name: str, sr: int, ch: int) -> None:
-        source_tag = "音频输入" if IS_MACOS else "系统输出"
+        source_tag = "音频源" if IS_MACOS else "系统输出"
         self._append_log(f"[音频] 已锁定{source_tag}: {dev_name} ({sr} Hz, {ch} ch) —— 直接播放音乐即可！")
 
     def _on_audio_error(self, err: str) -> None:

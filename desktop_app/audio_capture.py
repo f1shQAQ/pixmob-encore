@@ -1,6 +1,8 @@
 """
 Cross-platform audio capture abstraction for PixMob Desktop Console:
   - Windows (win32) : Pure-ctypes WASAPI Loopback (zero external audio dependencies).
+  - macOS (13+)    : ScreenCaptureKit 内置系统内录（无需 BlackHole），见 mac_system_audio.py。
+                    麦克风 / BlackHole 等输入设备仍可在列表里手动选择。
   - macOS / Linux   :
       1. Primary  : sounddevice (PortAudio) — supports BlackHole / Loopback virtual
                     devices for digital system-audio loopback, as well as built-in
@@ -66,10 +68,23 @@ def _has_qt_multimedia() -> bool:
         return False
 
 
+def _has_mac_system_audio() -> bool:
+    if not IS_MACOS:
+        return False
+    try:
+        from mac_system_audio import is_available
+
+        return is_available()
+    except Exception:
+        return False
+
+
 def audio_backend_label() -> str:
     if IS_WINDOWS:
         return "WASAPI Loopback"
     if IS_MACOS:
+        if _has_mac_system_audio():
+            return "macOS 系统内录 · ScreenCaptureKit"
         if _has_sounddevice():
             return "macOS CoreAudio · PortAudio (BlackHole / 麦克风)"
         if _has_qt_multimedia():
@@ -96,10 +111,22 @@ def list_audio_devices() -> list[AudioCaptureDevice]:
             for d in list_output_devices()
         ]
 
+    inputs: list[AudioCaptureDevice] = []
     if _has_sounddevice():
-        return _list_sounddevice_inputs()
-    if _has_qt_multimedia():
-        return _list_qt_inputs()
+        inputs = _list_sounddevice_inputs()
+    elif _has_qt_multimedia():
+        inputs = _list_qt_inputs()
+
+    if _has_mac_system_audio():
+        from mac_system_audio import SYSTEM_AUDIO_DEVICE_ID
+
+        # 系统内录放第一位作为默认；麦克风 / 虚拟声卡保留在后面可手动切换
+        for d in inputs:
+            d.is_default = False
+        return [AudioCaptureDevice(SYSTEM_AUDIO_DEVICE_ID, "电脑系统声音 (内置内录 · 推荐)", True)] + inputs
+
+    if inputs:
+        return inputs
 
     return [
         AudioCaptureDevice(
@@ -383,6 +410,15 @@ class AudioCapturer:
             from wasapi_loopback import WasapiLoopbackCapturer
 
             self._impl = WasapiLoopbackCapturer(
+                on_samples=on_samples,
+                on_error=on_error,
+                on_started=on_started,
+                device_id=device_id,
+            )
+        elif device_id == "sck:system" and _has_mac_system_audio():
+            from mac_system_audio import MacSystemAudioCapturer
+
+            self._impl = MacSystemAudioCapturer(
                 on_samples=on_samples,
                 on_error=on_error,
                 on_started=on_started,

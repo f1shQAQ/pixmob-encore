@@ -32,8 +32,8 @@ fi
 source "$VENV_DIR/bin/activate"
 
 # 检查核心依赖，缺啥自动装啥
-if ! python -c "import PySide6, numpy, serial" >/dev/null 2>&1; then
-    echo "[首次启动] 正在安装依赖 (PySide6, numpy, pyserial, sounddevice) ..."
+if ! python -c "import PySide6, numpy, serial, ScreenCaptureKit" >/dev/null 2>&1; then
+    echo "[首次启动] 正在安装依赖 (PySide6, numpy, pyserial, sounddevice, pyobjc) ..."
     python -m pip install --upgrade pip
     python -m pip install -r "$SCRIPT_DIR/desktop_app/requirements.txt"
 fi

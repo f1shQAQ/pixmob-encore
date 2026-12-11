@@ -2,3 +2,5 @@ PySide6>=6.6.0
 numpy>=1.26.0
 pyserial>=3.5
 sounddevice>=0.4.6; sys_platform == "darwin" or sys_platform == "linux"
+pyobjc-framework-ScreenCaptureKit>=10.0; sys_platform == "darwin"
+pyobjc-framework-libdispatch>=10.0; sys_platform == "darwin"

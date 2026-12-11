@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# PyInstaller 打包配置：Windows 生成单文件 PixMob Encore.exe，macOS 生成 PixMob Encore.app
+# PyInstaller 打包配置：Windows 生成单文件 PixMob Encore.exe，Linux 生成单文件 PixMob Encore，macOS 生成 PixMob Encore.app
 # 用法：在仓库根目录运行  pyinstaller --noconfirm packaging/pixmob.spec
 import sys
 from pathlib import Path
@@ -11,6 +11,8 @@ IS_MAC = sys.platform == "darwin"
 hidden = ["serial.tools.list_ports"]
 if IS_MAC or sys.platform.startswith("linux"):
     hidden.append("sounddevice")
+if IS_MAC:
+    hidden += ["mac_system_audio", "objc", "Foundation", "CoreMedia", "ScreenCaptureKit", "dispatch"]
 
 a = Analysis(
     [str(ROOT / "desktop_app" / "app.py")],
@@ -36,6 +38,7 @@ if IS_MAC:
             "CFBundleShortVersionString": "1.0.0",
             "NSHighResolutionCapable": True,
             "NSMicrophoneUsageDescription": "用于采集音乐音频，让手环跟随节奏变色。",
+            "NSScreenCaptureUsageDescription": "用于内录电脑播放的系统声音，让手环跟随音乐节奏变色（不会录制画面）。",
             "LSMinimumSystemVersion": "11.0",
         },
     )
