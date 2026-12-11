@@ -6,10 +6,13 @@
 from __future__ import annotations
 
 import json
+import sys
 import time
 from pathlib import Path
 
-SHOW_FILE = Path(__file__).resolve().parents[1] / "kaitak_1030" / "kaitak_1030.json"
+# 打包后 (PyInstaller) 数据文件在 sys._MEIPASS 下；源码运行时在仓库根目录
+_DATA_ROOT = Path(getattr(sys, "_MEIPASS", "")) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
+SHOW_FILE = _DATA_ROOT / "kaitak_1030" / "kaitak_1030.json"
 
 EFFECT_NAMES = {
     "beat_cycle": "鼓点换色",

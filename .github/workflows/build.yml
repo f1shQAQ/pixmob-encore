@@ -1,0 +1,38 @@
+name: Build desktop apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install -r desktop_app/requirements.txt pyinstaller
+      - run: pyinstaller --noconfirm --clean packaging/pixmob.spec
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PixMob-Encore-Windows
+          path: dist/PixMob Encore.exe
+
+  macos:
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64 }        # Apple Silicon
+          - { runner: macos-15-intel, arch: x86_64 } # Intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: bash packaging/build_macos.sh
+      - run: mv dist/PixMob-Encore-macOS.dmg dist/PixMob-Encore-macOS-${{ matrix.arch }}.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PixMob-Encore-macOS-${{ matrix.arch }}
+          path: dist/PixMob-Encore-macOS-${{ matrix.arch }}.dmg
