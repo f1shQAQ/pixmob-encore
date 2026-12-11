@@ -35,7 +35,7 @@ if IS_MAC:
         bundle_identifier="com.pixmob.encore",
         info_plist={
             "CFBundleDisplayName": APP_NAME,
-            "CFBundleShortVersionString": "1.0.0",
+            "CFBundleShortVersionString": "1.0.1",
             "NSHighResolutionCapable": True,
             "NSMicrophoneUsageDescription": "用于采集音乐音频，让手环跟随节奏变色。",
             "NSScreenCaptureUsageDescription": "用于内录电脑播放的系统声音，让手环跟随音乐节奏变色（不会录制画面）。",
