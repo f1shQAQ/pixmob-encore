@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PixMob 手环：审批等待灯 + 实时提醒灯 + 任务完成灯（纯 Python 标准库，巴法云 HMAC-SHA256 签名）"""
-import argparse, hashlib, hmac, json, os, subprocess, sys, time, urllib.request, uuid
+import argparse, hashlib, hmac, json, os, ssl, subprocess, sys, time, urllib.request, uuid
 from pathlib import Path
 
 CFG = Path.home() / ".pixmob_config.json"
@@ -22,6 +22,32 @@ ALERT = {
     "urgent": ("strobe:FF0018-DCE2F0,10000,120", 10.0),
     "done": ("show:B400FF@500,000000@250,B400FF@500,000000@250,B400FF@1000", 2.5),  # 任务完成：紫色慢闪三下
 }
+
+
+_CTX = None
+
+
+def https_ctx():
+    """证书校验照常开启；额外加载 certifi 和 macOS 系统根证书，避免 Mac 上 CERTIFICATE_VERIFY_FAILED。"""
+    global _CTX
+    if _CTX is None:
+        ctx = ssl.create_default_context()
+        try:
+            import certifi
+            ctx.load_verify_locations(cafile=certifi.where())
+        except Exception:
+            pass
+        if sys.platform == "darwin":
+            try:
+                pem = subprocess.run(["/usr/bin/security", "find-certificate", "-a", "-p",
+                                      "/System/Library/Keychains/SystemRootCertificates.keychain"],
+                                     capture_output=True, text=True, timeout=10, check=True).stdout
+                if "BEGIN CERTIFICATE" in pem:
+                    ctx.load_verify_locations(cadata=pem)
+            except Exception:
+                pass
+        _CTX = ctx
+    return _CTX
 
 
 def rj(p):
@@ -62,7 +88,7 @@ def send(cmd):
         return {"ok": True, "dry_run": True, "cmd": cmd}
     data = json.dumps({"uid": c["bemfa_uid"], "topic": c["bemfa_topic"], "type": 3, "msg": f"{body}|{sig}"}).encode()
     req = urllib.request.Request(URL, data=data, headers={"Content-Type": "application/json; charset=utf-8"}, method="POST")
-    with urllib.request.urlopen(req, timeout=6) as r:
+    with urllib.request.urlopen(req, timeout=6, context=https_ctx()) as r:
         res = json.loads(r.read().decode("utf-8"))
     if res.get("code") != 0:
         raise RuntimeError(f"巴法云返回错误: {res}")

@@ -8,7 +8,7 @@ ROOT = Path(SPECPATH).resolve().parent
 APP_NAME = "PixMob Encore"
 IS_MAC = sys.platform == "darwin"
 
-hidden = ["serial.tools.list_ports"]
+hidden = ["serial.tools.list_ports", "certifi"]  # certifi: 打包后 HTTPS 校验用的根证书
 if IS_MAC or sys.platform.startswith("linux"):
     hidden.append("sounddevice")
 if IS_MAC:

@@ -37,6 +37,7 @@ import hmac
 import json
 import os
 import secrets
+import ssl
 import subprocess
 import sys
 import threading
@@ -49,6 +50,38 @@ from typing import Any, Callable, Iterator
 BEMFA_POST_URL = "https://apis.bemfa.com/va/postJsonMsg"
 BEMFA_TCP_TYPE = 3  # 巴法云 type=3 代表 TCP 创客云协议 (8344)
 DEFAULT_LOCAL_API_URL = "http://127.0.0.1:8765/api/command"
+
+_HTTPS_CTX: ssl.SSLContext | None = None
+_HTTPS_CTX_LOCK = threading.Lock()
+
+
+def https_context() -> ssl.SSLContext:
+    """证书校验始终开启，只是多给几处根证书来源。
+
+    打包后的 macOS .app 自带的 OpenSSL 找不到任何根证书 (不读系统钥匙串)，
+    官方安装包的 Python 没跑 Install Certificates 时也一样，会报 CERTIFICATE_VERIFY_FAILED。
+    这里在系统默认证书之外，再加载 certifi (若已安装/已打包) 和 macOS 系统根证书。
+    """
+    global _HTTPS_CTX
+    with _HTTPS_CTX_LOCK:
+        if _HTTPS_CTX is not None:
+            return _HTTPS_CTX
+        ctx = ssl.create_default_context()
+        with suppress(Exception):
+            import certifi  # noqa: PLC0415
+
+            ctx.load_verify_locations(cafile=certifi.where())
+        if sys.platform == "darwin":
+            with suppress(Exception):
+                pem = subprocess.run(
+                    ["/usr/bin/security", "find-certificate", "-a", "-p",
+                     "/System/Library/Keychains/SystemRootCertificates.keychain"],
+                    capture_output=True, text=True, timeout=10, check=True,
+                ).stdout
+                if "BEGIN CERTIFICATE" in pem:
+                    ctx.load_verify_locations(cadata=pem)
+        _HTTPS_CTX = ctx
+        return ctx
 
 MAX_DURATION_MS = 20000
 MAX_SHOW_STEPS = 20
@@ -449,7 +482,7 @@ class PixMobCloudClient:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+        with urllib.request.urlopen(req, timeout=self.timeout_sec, context=https_context()) as resp:
             raw_text = resp.read().decode("utf-8", errors="replace")
             resp_json = json.loads(raw_text)
 
