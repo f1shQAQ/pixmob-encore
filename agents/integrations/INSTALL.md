@@ -35,8 +35,8 @@ python agents/pixmob_cloud_client.py test
 
 手环应该亮 3 秒赛博青呼吸灯。
 
-- 返回里的 `online_subscribers` 是 0：ESP32 没连上巴法云。
-- 返回 `ok` 但手环没亮：手环可能在休眠，先运行 `python agents/pixmob_cloud_client.py wake`，等约 36 秒再试。
+- 返回里的 `online_subscribers` 不能用来判断 ESP32 在不在线：实测 ESP32 在线时它也可能是 0。
+- 返回 `ok` 但手环没亮：手环睡着时会先唤醒，约 40 秒后才亮。还不亮就运行 `python agents/pixmob_cloud_client.py approval status` 看 `esp_problem`，再检查手环电池。
 
 **3. 检查后台控制进程。** 依次运行下面三条，每条之后看一眼手环：
 

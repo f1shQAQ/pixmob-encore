@@ -16,7 +16,8 @@
  *   2. 双核无锁隔离架构: Core 0 负责 Wi-Fi / NTP / 巴法云 TCP(8344)，通过 FreeRTOS 队列投递；
  *      Core 1 独占 SPI / CC1101 / RMT 与三层优先级仲裁 (无线 AI 特效 > 有线音乐流 > 空闲防休眠保活)。
  *   3. 四层公网安全防护: HMAC-SHA256 签名 + 时间戳/单调防重放 + 硬件沙箱 (<=20s, <=20步, 锁定 MODE 0x00)
- *      + 500ms 冷却限流 + 板载 BOOT 键(GPIO0)一键物理断闸 (Kill Switch)。
+ *      + 500ms 冷却限流 + 板载 BOOT 键(GPIO0)长按 3 秒物理断闸 (Kill Switch)。
+ *   5. 按需唤醒与省电: 收到指令才不发光地唤醒手环，灯光排队到醒来再播，到时自动停止保活；执行结果带签名回传。
  *   4. 串口免重烧动态配网: Preferences 持久化保存 Wi-Fi / 巴法云 UID & Topic / HMAC 密钥。
  *
  * ===================== 默认接线 (标准 ESP32 VSPI) =====================
@@ -39,6 +40,7 @@
 #include <WiFi.h>
 #include <Preferences.h>
 #include <time.h>
+#include <esp_system.h>
 #include <mbedtls/md.h>
 
 #if __has_include(<esp_arduino_version.h>)
@@ -58,7 +60,7 @@ static const int PIN_MISO = 19;
 static const int PIN_MOSI = 23;
 static const int PIN_CSN  = 5;
 static const int PIN_GDO0 = 4;
-static const int PIN_BOOT = 0;  // 板载 BOOT 键: 一键切换公网无线屏蔽 (Kill Switch)
+static const int PIN_BOOT = 0;  // 板载 BOOT 键: 长按 3 秒切换公网无线屏蔽 (Kill Switch)
 
 // ======================== 亚洲版实测射频与协议常量 (严禁改动) ========================
 static const float    DEFAULT_FREQ_MHZ      = 922.36f;  // 亚洲版实测中心频点 (FREQ=0x2379B3)
@@ -70,6 +72,13 @@ static const uint32_t FRAME_GAP_US          = FRAME_PERIOD_US - FRAME_BITS_US;  
 static const uint32_t MIN_FRAME_INTERVAL_MS = 2;        // pixmobSendRaw9 自身已精准耗时 50ms
 static const uint32_t KEEP_ALIVE_MS         = 90;       // 静态常亮时每 90ms 刷新一次防熄灭
 static const uint32_t IDLE_KEEP_AWAKE_MS    = 2000;     // 关灯但在线时每 2 秒发 3 帧黑帧防睡死
+static const uint32_t DARK_WAKE_MS          = 38000;    // 连续发这么久不发光的唤醒帧，手环才算醒 (深睡约需 35 秒)
+static const uint32_t TX_GAP_RESET_MS       = 3000;     // 中途断发超过 3 秒，唤醒时间重新累计
+static const uint32_t DEFAULT_LEASE_MS      = 120000;   // 最后一次亮灯后再保活 2 分钟，没有新指令就让手环睡觉
+static const uint32_t MANUAL_LEASE_MS       = 600000;   // 手动唤醒 / 有线操作后保活 10 分钟
+static const uint32_t BOOT_HOLD_MS          = 3000;     // BOOT 键长按 3 秒才切换屏蔽，防止误按
+static const uint32_t RADIO_RETRY_MS        = 10000;    // 射频模块失联后每 10 秒重新初始化一次
+static const uint32_t BOOT_WAKE_SHOW_MS     = 4000;     // 醒来后亮一小段彩虹，提示唤醒成功
 static const uint16_t WAKE_REPEAT_COUNT     = 700;      // 35 秒唤醒 (700 帧 * 50 ms)
 
 static const uint8_t  PREAMBLE_BYTE         = 0xAA;     // MSB-first 发送: 10101010
@@ -80,8 +89,9 @@ static const uint16_t CRC_POLY_REVERSED     = 0x8F3;
 // ======================== 巴法云与四层无线安全沙箱常量 ========================
 static const char    *BEMFA_HOST                 = "bemfa.com";
 static const uint16_t BEMFA_PORT                 = 8344;
-static const uint32_t BEMFA_PING_INTERVAL_MS     = 40000;   // 40 秒心跳 (巴法云 65 秒超时)
-static const uint32_t BEMFA_RX_WATCHDOG_MS       = 95000;   // 95 秒无任何下行/心跳回包则重连半开连接
+static const uint32_t BEMFA_PING_INTERVAL_MS     = 20000;   // 20 秒心跳 (巴法云 65 秒超时)
+static const uint32_t BEMFA_RX_WATCHDOG_MS       = 45000;   // 45 秒无任何下行/心跳回包则重连半开连接
+static const uint32_t BEMFA_SUB_TIMEOUT_MS       = 8000;    // 订阅 8 秒没得到确认就重连 (否则显示在线却收不到指令)
 static const uint32_t WIRELESS_MAX_DURATION_MS   = 20000;   // 硬件沙箱: 单次无线特效最长 20 秒
 static const uint8_t  WIRELESS_MAX_STEPS         = 20;      // 硬件沙箱: 灯光秀最多 20 步
 static const uint32_t WIRELESS_COOLDOWN_MS       = 500;     // 冷却限流: 最小间隔 500 ms 防洪泛
@@ -153,6 +163,7 @@ enum WirelessOp : uint8_t {
   WOP_PULSE,
   WOP_STROBE,
   WOP_SHOW,
+  WOP_KEEP,    // 不发光地唤醒并保持清醒 leaseMs，到时自动睡觉
 };
 
 struct ShowStep {
@@ -171,6 +182,14 @@ struct WirelessCmd {
   uint16_t   periodMs;     // pulse 周期 / strobe 间隔 / show 是否循环(1=循环)
   uint8_t    stepCount;    // 沙箱裁剪 <= 20
   ShowStep   steps[WIRELESS_MAX_STEPS];
+  uint32_t   leaseMs;      // WOP_KEEP: 保持清醒多久
+  uint64_t   tsMs;         // 指令时间戳，回执里原样带回；0 = 不需要回执
+};
+
+// 回执 (Core 1 -> Core 0 -> 巴法云)，让电脑知道指令真的被执行了
+struct WirelessAck {
+  uint64_t tsMs;
+  char     result[12];
 };
 
 // ======================== 全局运行状态 ========================
@@ -196,6 +215,21 @@ static uint8_t  pendingOffBurst = 0;
 
 // 高优先级: 无线 AI 特效播放器状态 (仅 Core 1 读写)
 static bool        wirelessFxActive  = false;
+static WirelessCmd pendingFx;                   // 手环睡着时收到的灯光：先唤醒，醒了再播 (只留最新一条)
+static bool        hasPendingFx      = false;
+
+// 手环唤醒 / 休眠状态 (仅 Core 1 读写)。手环不会回传信号，bandAwake 是按发射时长推算的
+static volatile bool bandAwake       = false;
+static bool        darkWakeActive    = false;   // 正在发不发光的唤醒帧
+static bool        bootShowPending   = false;   // 通电唤醒完成后亮一小段彩虹
+static uint32_t    txStreakStartMs   = 0;       // 本段连续发射从何时开始，0 = 没有
+static uint32_t    txStreakLastMs    = 0;
+static uint32_t    leaseUntilMs      = 0;       // 保活到什么时候
+static uint32_t    keepLeaseMs       = DEFAULT_LEASE_MS;
+static uint32_t    lastRadioRetryMs  = 0;
+static uint8_t     txFailCount       = 0;
+static volatile bool gdo0Ok          = true;    // 数据线 (紫线) 是否接通
+static bool        bootByBrownout    = false;   // 上次重启是不是供电不足造成的
 static WirelessCmd activeFx;
 static uint32_t    fxStartMs         = 0;
 static uint32_t    fxLastFrameMs     = 0;
@@ -213,6 +247,7 @@ static bool     bootHandled     = false;
 static Preferences   prefs;
 static portMUX_TYPE  netCfgMux          = portMUX_INITIALIZER_UNLOCKED;
 static QueueHandle_t wirelessQueue      = nullptr;
+static QueueHandle_t ackQueue           = nullptr;
 static char          cfgWifiSsid[64]    = {0};
 static char          cfgWifiPass[64]    = {0};
 static char          cfgBemfaUid[64]    = {0};
@@ -497,6 +532,8 @@ static bool ccTestGdo0Wiring() {
   delayMicroseconds(50);
 
   bool ok = (lowVal == LOW && highVal == HIGH);
+  gdo0Ok = ok;
+  if (!ok) bandAwake = false;  // 数据线断着，手环收不到保活
   Serial.printf("[自检] GDO0 (GPIO%d) 连线验证: %s (读低=%d, 读高=%d)\n",
                 PIN_GDO0, ok ? "PASS" : "FAIL! 请检查紫线 GDO0 -> D4",
                 lowVal, highVal);
@@ -665,7 +702,18 @@ static void pixmobTransmitRaw9FallbackAt(const uint8_t bits[90], uint32_t startU
 // 发送单帧 90-bit 信号并凑满 50.00 ms 帧周期 (优先走硬件 RMT，零中断抖动)
 static void pixmobSendRaw9(const uint8_t frame9[9], bool leaveTxOn = true) {
   if (!radioReady) return;
-  if (!ccEnterTx()) return;
+  if (!ccEnterTx()) {
+    if (++txFailCount >= 3) {  // 射频模块失联：交给 loop() 定时重新初始化
+      txFailCount = 0;
+      Serial.println("[错误] CC1101 连续 3 次无法发射，准备重新初始化");
+      rmtDetachGdo0();
+      radioReady = false;
+      bandAwake = false;
+      lastRadioRetryMs = millis();
+    }
+    return;
+  }
+  txFailCount = 0;
 
   uint8_t bits[90];
   pixmobUnpack90Bits(frame9, bits);
@@ -745,6 +793,22 @@ static void hsvToRgb(uint16_t hue, uint8_t &r, uint8_t &g, uint8_t &b) {
   }
 }
 
+// 至少再保活这么久 (不会缩短已有的时间)
+static void extendLease(uint32_t ms) {
+  uint32_t until = millis() + ms;
+  if ((int32_t)(until - leaseUntilMs) > 0) leaseUntilMs = until;
+}
+
+// 记录连续发射时长：任何颜色的帧连续发够时间，手环都会醒
+static void noteTxStreak() {
+  uint32_t now = millis();
+  if (txStreakStartMs == 0 || now - txStreakLastMs > TX_GAP_RESET_MS) {
+    txStreakStartMs = now ? now : 1;
+  }
+  txStreakLastMs = now;
+  if (!bandAwake && gdo0Ok && now - txStreakStartMs >= DARK_WAKE_MS - 3000) bandAwake = true;
+}
+
 // 执行 35 秒亚洲版唤醒序列 (700 帧 nothing 黑帧 + 5 秒安全红灯 wine_fade_in，优先走硬件 RMT)
 static void runWakeSequence(uint16_t wakeSeconds = 35, bool testFlashRed = true) {
   if (!radioReady) {
@@ -813,6 +877,10 @@ static void runWakeSequence(uint16_t wakeSeconds = 35, bool testFlashRed = true)
   lastFrameMs = millis();
   idleKeepAwake = true;
   lastIdleAwakeMs = millis();
+  bandAwake = wakeSeconds >= 35;
+  darkWakeActive = false;
+  bootShowPending = false;
+  extendLease(MANUAL_LEASE_MS);
   Serial.println("[唤醒] 结束！如果刚才看到手环亮红灯，现在可以立刻输 r/g/b/y/p/c/W/demo 或无线推送了！(已开启每2秒黑帧防睡死)");
 }
 
@@ -907,7 +975,8 @@ static void loadNetConfig() {
   String uid    = prefs.getString("uid", "");
   String topic  = prefs.getString("topic", "");
   String secret = prefs.getString("secret", "");
-  bool lockVal  = prefs.getBool("publock", false);
+  // 旧固件把 BOOT 键的误锁也存进了 "publock"，换一个键名，升级后自动解除
+  bool lockVal  = prefs.getBool("softlock", false);
   prefs.end();
 
   portENTER_CRITICAL(&netCfgMux);
@@ -981,7 +1050,7 @@ static void printNetStatus() {
   hasSec = (cfgHmacSecret[0] != '\0');
   portEXIT_CRITICAL(&netCfgMux);
 
-  Serial.printf("NETSTATUS WIFI=%d IP=%s RSSI=%d BEMFA=%d NTP=%d LOCK=%d SEC=%d TOPIC=%s FX=%d\n",
+  Serial.printf("NETSTATUS WIFI=%d IP=%s RSSI=%d BEMFA=%d NTP=%d LOCK=%d SEC=%d TOPIC=%s FX=%d RADIO=%d GDO=%d AWAKE=%d BROWNOUT=%d\n",
                 netWifiConnected ? 1 : 0,
                 ipBuf,
                 netWifiRssi,
@@ -990,15 +1059,20 @@ static void printNetStatus() {
                 cfgPubLock ? 1 : 0,
                 hasSec ? 1 : 0,
                 topicBuf,
-                wirelessFxActive ? 1 : 0);
+                wirelessFxActive ? 1 : 0,
+                radioReady ? 1 : 0, gdo0Ok ? 1 : 0, bandAwake ? 1 : 0, bootByBrownout ? 1 : 0);
 }
 
-static void setPubLockState(bool lockOn, const char *sourceTag) {
+// persist=false (BOOT 键) 时，屏蔽只在本次通电期间有效：烧录要按 BOOT，不能因此一直锁着。解除则总是保存
+static void setPubLockState(bool lockOn, const char *sourceTag, bool persist) {
   cfgPubLock = lockOn;
-  prefs.begin("pixmob", false);
-  prefs.putBool("publock", lockOn);
-  prefs.end();
+  if (persist || !lockOn) {
+    prefs.begin("pixmob", false);
+    prefs.putBool("softlock", lockOn);
+    prefs.end();
+  }
 
+  if (lockOn) hasPendingFx = false;
   if (lockOn && wirelessFxActive) {
     wirelessFxActive = false;
     if (keepAliveOn) {
@@ -1069,6 +1143,15 @@ static bool parseWirelessCmdPayload(const char *payload, WirelessCmd &out) {
       dur = (uint32_t)strtoul(payload + 5, nullptr, 10);
     }
     out.durationMs = constrain(dur, 1000UL, WIRELESS_MAX_DURATION_MS);
+    return true;
+  }
+
+  // wakedark[:保持清醒的秒数]  不发光地唤醒；已经醒着就只更新保活时间
+  if (strcmp(payload, "wakedark") == 0 || strncmp(payload, "wakedark:", 9) == 0) {
+    out.op = WOP_KEEP;
+    uint32_t sec = DEFAULT_LEASE_MS / 1000;
+    if (payload[8] == ':') sec = (uint32_t)strtoul(payload + 9, nullptr, 10);
+    out.leaseMs = constrain(sec, 10UL, 3600UL) * 1000UL;
     return true;
   }
 
@@ -1278,11 +1361,38 @@ static bool verifyAndParseWirelessMsg(const char *msg, const char *secret,
     return false;
   }
 
+  outCmd.tsMs = tsMs;
   lastAcceptedTsMs = tsMs;
   return true;
 }
 
 // ======================== Core 0 后台网络任务 (绝不触碰 SPI / CC1101) ========================
+
+static volatile bool bemfaSubscribed = false;  // 仅 Core 0 写
+
+static void queueAck(uint64_t tsMs, const char *result) {
+  if (tsMs == 0 || ackQueue == nullptr) return;
+  WirelessAck ack = {};
+  ack.tsMs = tsMs;
+  strncpy(ack.result, result, sizeof(ack.result) - 1);
+  xQueueSend(ackQueue, &ack, 0);
+}
+
+// 回执发在同一个主题上: a1|<指令时间戳>|<结果>,L锁,G数据线,R射频,A醒着,B掉电重启,U开机秒数|<签名>
+static void bemfaPublishAck(WiFiClient &client, const WirelessAck &ack,
+                            const char *uid, const char *topic, const char *secret) {
+  char body[112];
+  int n = snprintf(body, sizeof(body), "a1|%llu|%s,L%d,G%d,R%d,A%d,B%d,U%lu",
+                   (unsigned long long)ack.tsMs, ack.result, cfgPubLock ? 1 : 0, gdo0Ok ? 1 : 0,
+                   radioReady ? 1 : 0, bandAwake ? 1 : 0, bootByBrownout ? 1 : 0,
+                   (unsigned long)(millis() / 1000));
+  if (n <= 0 || n >= (int)sizeof(body)) return;
+  char sig[17] = "0000000000000000";
+  if (secret[0] != '\0' && !computeHmacHex16(secret, body, (size_t)n, sig)) return;
+  char line[320];
+  n = snprintf(line, sizeof(line), "cmd=2&uid=%s&topic=%s&msg=%s|%s\r\n", uid, topic, body, sig);
+  if (n > 0 && n < (int)sizeof(line)) client.print(line);
+}
 
 static void bemfaHandleTcpLine(char *line, const char *secret) {
   size_t len = strlen(line);
@@ -1293,6 +1403,8 @@ static void bemfaHandleTcpLine(char *line, const char *secret) {
 
   // 订阅确认或心跳响应
   if (strncmp(line, "cmd=1&res=1", 11) == 0) {
+    bemfaSubscribed = true;
+    netBemfaConnected = true;
     Serial.println("[巴法云] 主题订阅成功 (cmd=1&res=1) ✓");
     return;
   }
@@ -1308,13 +1420,9 @@ static void bemfaHandleTcpLine(char *line, const char *secret) {
   if (!msgTag) return;
   const char *msgVal = msgTag + 5;
 
-  // 第一道闸: 硬件/串口 Kill Switch
-  if (cfgPubLock) {
-    Serial.println("[无线拦截] 已开启公网屏蔽 (LOCK=1)，丢弃云端下发指令");
-    return;
-  }
+  if (strncmp(msgVal, "a1|", 3) == 0) return;  // 自己发的回执，巴法云会原样推回来
 
-  // 第二道闸: 500ms 冷却限流防洪泛 (off/sleep 紧急关灯指令允许随时通过)
+  // 第一道闸: 500ms 冷却限流防洪泛 (off/sleep 紧急关灯指令允许随时通过)
   uint32_t nowMs = millis();
   bool isUrgentStop = (strstr(msgVal, "|off|") != nullptr || strstr(msgVal, "|sleep|") != nullptr ||
                        strcmp(msgVal, "off") == 0);
@@ -1330,6 +1438,12 @@ static void bemfaHandleTcpLine(char *line, const char *secret) {
 
   WirelessCmd parsed;
   if (verifyAndParseWirelessMsg(msgVal, secret, ntpOk, nowEpochMs, parsed)) {
+    // 第二道闸: 硬件/串口 Kill Switch。验签之后再拦，才能告诉电脑「被锁住了」
+    if (cfgPubLock) {
+      Serial.println("[无线拦截] 已开启公网屏蔽 (LOCK=1)，丢弃云端下发指令");
+      queueAck(parsed.tsMs, "locked");
+      return;
+    }
     lastWirelessAcceptMs = nowMs;
     if (wirelessQueue != nullptr) {
       // 长度 1 覆盖队列: 新特效直接顶替尚未消费的旧包，绝不堆积延迟!
@@ -1354,6 +1468,7 @@ static void netTaskMain(void *param) {
   uint32_t lastBemfaAttemptMs = 0;
   uint32_t lastPingMs         = 0;
   uint32_t lastRxActivityMs   = 0;
+  uint32_t subSentMs          = 0;
   bool ntpConfigured          = false;
 
   WiFi.mode(WIFI_STA);
@@ -1406,7 +1521,10 @@ static void netTaskMain(void *param) {
       if (tcpClient.connected()) tcpClient.stop();
 
       uint32_t now = millis();
-      if (lastWifiAttemptMs == 0 || (now - lastWifiAttemptMs >= 12000)) {
+      if (lastWifiAttemptMs == 0 || (now - lastWifiAttemptMs >= 15000)) {
+        // 上一次还卡在「连接中」时直接 begin 会被拒绝，先断开再连
+        WiFi.disconnect(false, false);
+        vTaskDelay(pdMS_TO_TICKS(100));
         lastWifiAttemptMs = now;
         Serial.printf("[Wi-Fi] 正在连接热点 '%s'...\n", ssid);
         WiFi.begin(ssid, pass);
@@ -1457,7 +1575,8 @@ static void netTaskMain(void *param) {
           char subLine[192];
           snprintf(subLine, sizeof(subLine), "cmd=1&uid=%s&topic=%s\r\n", uid, topic);
           tcpClient.print(subLine);
-          netBemfaConnected = true;
+          bemfaSubscribed = false;  // 收到订阅确认才算在线
+          subSentMs = millis();
           tcpRxPos = 0;
           lastPingMs = millis();
           lastRxActivityMs = millis();
@@ -1484,8 +1603,20 @@ static void netTaskMain(void *param) {
       }
     }
 
+    // 把 Core 1 的执行结果发回电脑
+    WirelessAck ack;
+    while (ackQueue != nullptr && xQueueReceive(ackQueue, &ack, 0) == pdTRUE) {
+      bemfaPublishAck(tcpClient, ack, uid, topic, secret);
+    }
+
     // 定期发送 ping\r\n 保活 + 半开死连接检测
     uint32_t now = millis();
+    if (!bemfaSubscribed && now - subSentMs >= BEMFA_SUB_TIMEOUT_MS) {
+      Serial.println("[巴法云] 订阅没有得到确认，重新连接...");
+      tcpClient.stop();
+      netBemfaConnected = false;
+      continue;
+    }
     if (now - lastPingMs >= BEMFA_PING_INTERVAL_MS) {
       lastPingMs = now;
       tcpClient.print("ping\r\n");
@@ -1502,27 +1633,29 @@ static void netTaskMain(void *param) {
 
 // ======================== Core 1 高优先级无线特效引擎 ========================
 
-static void startWirelessFx(const WirelessCmd &cmd) {
-  if (cmd.op == WOP_OFF) {
-    wirelessFxActive = false;
-    demoRunning = false;
-    keepAliveOn = false;
-    idleKeepAwake = true;
-    pendingOffBurst = 3;
-    Serial.println("[无线指令] 立即关灯 (保留防休眠心跳)");
-    return;
-  }
-  if (cmd.op == WOP_SLEEP) {
-    wirelessFxActive = false;
-    demoRunning = false;
-    keepAliveOn = false;
-    idleKeepAwake = false;
-    pendingOffBurst = 5;
-    Serial.println("[无线指令] 进入休眠省电模式");
-    return;
-  }
+static void beginDarkWake() {
+  if (darkWakeActive) return;
+  darkWakeActive = true;
+  Serial.println("[唤醒] 正在唤醒手环 (约 38 秒，不发光)");
+}
 
+// 停止保活，手环约 15 秒后自己睡着
+static void enterBandSleep() {
+  wirelessFxActive = false;
+  hasPendingFx = false;
+  darkWakeActive = false;
+  bootShowPending = false;
+  demoRunning = false;
+  keepAliveOn = false;
+  idleKeepAwake = false;
+  bandAwake = false;
+  txStreakStartMs = 0;
+  pendingOffBurst = 5;
+}
+
+static void playFx(const WirelessCmd &cmd) {
   activeFx         = cmd;
+  hasPendingFx     = false;  // 正在播的总是最新的，排队的旧灯光作废
   wirelessFxActive = true;
   fxStartMs        = millis();
   fxLastFrameMs    = 0;
@@ -1535,21 +1668,110 @@ static void startWirelessFx(const WirelessCmd &cmd) {
                 (unsigned)cmd.op, (unsigned long)cmd.durationMs);
 }
 
+// 执行一条无线指令，返回写进回执的结果
+static const char *startWirelessFx(const WirelessCmd &cmd) {
+  // 每次亮灯或唤醒前都检查数据线 (约 1 毫秒)，断了就写进回执
+  if (radioReady && cmd.op != WOP_OFF && cmd.op != WOP_SLEEP) ccTestGdo0Wiring();
+  if (cmd.op == WOP_OFF) {
+    wirelessFxActive = false;
+    hasPendingFx = false;
+    demoRunning = false;
+    keepAliveOn = false;
+    pendingOffBurst = 3;
+    Serial.println("[无线指令] 立即关灯 (保活到时间后自动休眠)");
+    return "off";
+  }
+  if (cmd.op == WOP_SLEEP) {
+    enterBandSleep();
+    Serial.println("[无线指令] 进入休眠省电模式");
+    return "sleep";
+  }
+  if (cmd.op == WOP_KEEP) {
+    keepLeaseMs = cmd.leaseMs;
+    leaseUntilMs = millis() + cmd.leaseMs;
+    idleKeepAwake = true;
+    if (bandAwake) {
+      Serial.printf("[唤醒] 手环已醒，继续保活 %lu 秒\n", (unsigned long)(cmd.leaseMs / 1000));
+      return "awake";
+    }
+    if (!wirelessFxActive) beginDarkWake();
+    return "waking";
+  }
+  if (cmd.op == WOP_WAKE) {  // 手动的彩虹唤醒：立即播放，连续播够时间手环就会醒
+    darkWakeActive = false;
+    bootShowPending = false;
+    playFx(cmd);
+    extendLease(MANUAL_LEASE_MS);
+    return "playing";
+  }
+  extendLease(cmd.durationMs + DEFAULT_LEASE_MS);
+  if (!bandAwake) {
+    pendingFx = cmd;
+    hasPendingFx = true;
+    bootShowPending = false;
+    Serial.println("[无线特效] 手环还没醒，醒来后再播放");
+    if (!wirelessFxActive) beginDarkWake();
+    return "waking";
+  }
+  playFx(cmd);
+  return "playing";
+}
+
+// 通电后自动唤醒：换插头或断电重启期间手环会睡着，普通灯效叫不醒它
+static void startBootWake() {
+  Serial.println("[自动唤醒] 正在唤醒手环 (约 38 秒不发光，醒来后亮 4 秒彩虹)，请把手环放在天线旁");
+  idleKeepAwake = true;
+  keepLeaseMs = DEFAULT_LEASE_MS;
+  extendLease(DEFAULT_LEASE_MS);
+  bootShowPending = !bootByBrownout;  // 供电不足反复重启时不每次都亮彩虹
+  beginDarkWake();
+}
+
+// 唤醒结束：播放排队的灯光，或通电提示彩虹
+static void finishDarkWake() {
+  darkWakeActive = false;
+  bandAwake = gdo0Ok;
+  extendLease(keepLeaseMs);
+  lastIdleAwakeMs = millis();
+  Serial.println("[唤醒] 手环应该已经醒了");
+  if (hasPendingFx) {
+    hasPendingFx = false;
+    playFx(pendingFx);
+  } else if (bootShowPending && !keepAliveOn) {
+    WirelessCmd show = {};
+    show.op = WOP_WAKE;
+    show.durationMs = BOOT_WAKE_SHOW_MS;
+    playFx(show);
+  }
+  bootShowPending = false;
+}
+
+// 灯光播完 (或被跳过) 后：有排队的灯就接着处理，否则恢复有线灯光或熄灭
+static void finishWirelessFx() {
+  wirelessFxActive = false;
+  lastIdleAwakeMs = millis();
+  if (hasPendingFx && bandAwake) {
+    hasPendingFx = false;
+    playFx(pendingFx);
+    return;
+  }
+  if (keepAliveOn) {
+    dirtyColor = true;
+    Serial.println("[无线特效] 结束 -> 自动无缝恢复有线灯光流!");
+  } else {
+    pendingOffBurst = 3;
+    Serial.println("[无线特效] 结束 -> 关灯");
+  }
+  // 彩虹唤醒可能分两条发来，中间有空档：没醒就接着发不发光的唤醒帧，不浪费已经累计的时间
+  if (!bandAwake && idleKeepAwake) beginDarkWake();
+}
+
 static void tickWirelessFx(uint32_t now) {
   if (!wirelessFxActive) return;
 
   uint32_t elapsed = now - fxStartMs;
   if (elapsed >= activeFx.durationMs) {
-    wirelessFxActive = false;
-    idleKeepAwake = true;
-    lastIdleAwakeMs = now;
-    if (keepAliveOn) {
-      dirtyColor = true;
-      Serial.println("[无线特效] 结束 -> 自动无缝恢复有线灯光流!");
-    } else {
-      pendingOffBurst = 3;
-      Serial.println("[无线特效] 结束 -> 关灯并转入每 2 秒防休眠保活");
-    }
+    finishWirelessFx();
     return;
   }
 
@@ -1606,9 +1828,7 @@ static void tickWirelessFx(uint32_t now) {
         } else if (activeFx.periodMs == 1) {
           fxStepIndex = 0;
         } else {
-          wirelessFxActive = false;
-          if (keepAliveOn) dirtyColor = true;
-          else pendingOffBurst = 3;
+          finishWirelessFx();
           return;
         }
       }
@@ -1628,6 +1848,7 @@ static void tickWirelessFx(uint32_t now) {
     pixmobSendColor(r, g, b, atk, hld, rel, 0, currentGroup, true);
     fxLastFrameMs = millis();
     lastIdleAwakeMs = fxLastFrameMs;
+    noteTxStreak();
   }
 }
 
@@ -1640,13 +1861,14 @@ static void printHelp() {
   Serial.println("  r/g/b/y/p/c/W: 切红/绿/蓝/黄/紫/青/白 (全程安全 MODE 0x00 流式模式)");
   Serial.println("  o / off      : 立即关灯 (同时中止当前无线特效)");
   Serial.println("  demo         : 开关本地彩虹循环演示");
+  Serial.println("  wakedark:120 : 不发光地唤醒手环并保持清醒 120 秒，到时自动休眠");
   Serial.println("  sleep        : 关闭空闲保活黑帧，让手环十几秒后自然休眠省电");
   Serial.println("  #RRGGBB      : 快速设色 (例: #FF0040)");
   Serial.println("  C R G B [a h r]: 桌面音乐同步专用高频指令");
   Serial.println("  FLASH R G B a h r: 校准用单次闪光 (只发 1 帧，不续帧，看手环自然熄灭)");
   Serial.println("  wifi <ssid> <pass>          : 动态配置手机热点/Wi-Fi 并存入闪存 (支持 %20 转义)");
   Serial.println("  bemfa <uid> <topic> [secret]: 配置巴法云私钥、主题(如 pixmob002)与 HMAC 密钥");
-  Serial.println("  publock 0|1  : 允许(0) / 屏蔽(1) 公网无线控制 (等同短按板载 BOOT 键!)");
+  Serial.println("  publock 0|1  : 允许(0) / 屏蔽(1) 公网无线控制 (长按板载 BOOT 键 3 秒也能切换，但重启后恢复)");
   Serial.println("  netstatus    : 查询 Wi-Fi / 巴法云 / NTP / 安全锁实时状态");
   Serial.println("  diag         : 打印 CC1101 寄存器 / PLL锁相 / GDO0连线 / RMT 诊断");
   Serial.println("  f 922.36     : [仅限有线调试] 修改发射频点 (MHz)");
@@ -1686,6 +1908,7 @@ static void handleCommand(char *cmd) {
   if ((cmd[0] == 'C' || cmd[0] == 'c') && cmd[1] == ' ') {
     demoRunning = false;
     idleKeepAwake = true;
+    extendLease(MANUAL_LEASE_MS);
     int r = 0, g = 0, b = 0, a = 0, h = 7, rel = 1;
     int matched = sscanf(cmd + 2, "%d %d %d %d %d %d", &r, &g, &b, &a, &h, &rel);
     if (matched >= 3) {
@@ -1729,7 +1952,8 @@ static void handleCommand(char *cmd) {
     demoRunning = false;
     keepAliveOn = false;
     idleKeepAwake = true;
-    if (!wirelessFxActive) {
+    extendLease(MANUAL_LEASE_MS);
+    if (!wirelessFxActive && !darkWakeActive) {
       pendingOffBurst = 0;
       uint8_t wakeFrame[9];
       pixmobBuildColorFrame(0, 0, 0, 1, 7, 1, 0, currentGroup, wakeFrame);
@@ -1780,10 +2004,17 @@ static void handleCommand(char *cmd) {
   if (strcmp(cmd, "publock") == 0 || strncmp(cmd, "publock ", 8) == 0) {
     if (strlen(cmd) > 8) {
       int v = atoi(cmd + 8);
-      setPubLockState(v != 0, "串口开关");
+      setPubLockState(v != 0, "串口开关", true);
     } else {
-      setPubLockState(!cfgPubLock, "串口切换");
+      setPubLockState(!cfgPubLock, "串口切换", true);
     }
+    return;
+  }
+
+  // 不发光唤醒 (USB 直连时由桌面控制台转发)
+  if (strncmp(cmd, "wakedark", 8) == 0) {
+    WirelessCmd parsed;
+    if (parseWirelessCmdPayload(cmd, parsed)) startWirelessFx(parsed);
     return;
   }
 
@@ -1828,14 +2059,11 @@ static void handleCommand(char *cmd) {
     demoRunning = false; setTargetColor(255, 255, 255);
   } else if (strcmp(cmd, "o") == 0 || strcmp(cmd, "off") == 0) {
     wirelessFxActive = false;
+    hasPendingFx = false;
     demoRunning = false;
     setTargetColor(0, 0, 0);
   } else if (strcmp(cmd, "sleep") == 0) {
-    wirelessFxActive = false;
-    demoRunning = false;
-    keepAliveOn = false;
-    idleKeepAwake = false;
-    pendingOffBurst = 5;
+    enterBandSleep();
     Serial.println("[省电] 已停止所有保活帧，手环约 15 秒后将自动进入休眠省电模式。");
   } else if (strcmp(cmd, "demo") == 0) {
     demoRunning = !demoRunning;
@@ -1875,9 +2103,9 @@ static void pollBootKillSwitch(uint32_t now) {
     if (level == HIGH) {
       bootHandled = false;
     }
-  } else if (level == LOW && !bootHandled && (now - bootChangeMs >= 45)) {
+  } else if (level == LOW && !bootHandled && (now - bootChangeMs >= BOOT_HOLD_MS)) {
     bootHandled = true;
-    setPubLockState(!cfgPubLock, "BOOT键断闸");
+    setPubLockState(!cfgPubLock, "BOOT键长按", false);
   }
 }
 
@@ -1886,6 +2114,11 @@ static void pollBootKillSwitch(uint32_t now) {
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_BOOT, INPUT_PULLUP);
+  delay(5);
+  if (digitalRead(PIN_BOOT) == LOW) {  // 烧录时按着 BOOT 没松手：松开再按才算
+    lastBootLevel = LOW;
+    bootHandled = true;
+  }
   delay(400);
   Serial.println("\n=== PixMob Wave2 Gen3 (922.36 MHz / 512us) ESP32 有线+巴法云无线双核固件 ===");
 
@@ -1894,6 +2127,9 @@ void setup() {
   } else {
     Serial.println("[自检] 协议向量验证失败! 请检查代码");
   }
+
+  bootByBrownout = (esp_reset_reason() == ESP_RST_BROWNOUT);
+  if (bootByBrownout) Serial.println("[警告] 上次重启是因为供电不足，请换一根短的 USB 线或更好的电源");
 
   radioReady = ccInitAsyncOOK(DEFAULT_FREQ_MHZ);
   if (radioReady) {
@@ -1904,6 +2140,7 @@ void setup() {
 
   loadNetConfig();
   wirelessQueue = xQueueCreate(1, sizeof(WirelessCmd));
+  ackQueue = xQueueCreate(4, sizeof(WirelessAck));
   xTaskCreatePinnedToCore(
       netTaskMain,
       "PixMobNetCore0",
@@ -1916,6 +2153,7 @@ void setup() {
 
   printHelp();
   printNetStatus();
+  if (radioReady) startBootWake();
 }
 
 void loop() {
@@ -1943,10 +2181,16 @@ void loop() {
     WirelessCmd incoming;
     if (xQueueReceive(wirelessQueue, &incoming, 0) == pdTRUE) {
       if (!cfgPubLock) {
-        startWirelessFx(incoming);
+        const char *result = startWirelessFx(incoming);
+        // 射频没启动或数据线断开时，灯光不可能亮，如实告诉电脑
+        bool lightOp = incoming.op != WOP_OFF && incoming.op != WOP_SLEEP;
+        queueAck(incoming.tsMs, lightOp && (!radioReady || !gdo0Ok) ? "fault" : result);
+      } else {
+        queueAck(incoming.tsMs, "locked");
       }
     }
   }
+  now = millis();  // 上面可能刚更新过开始时间，用旧的 now 相减会溢出，灯光会被当成已播完
 
   // 4. 本地彩虹演示步进 (中优先级)
   if (demoRunning && (now - lastDemoStepMs >= 80)) {
@@ -1958,6 +2202,19 @@ void loop() {
   }
 
   if (!radioReady) {
+    if (now - lastRadioRetryMs >= RADIO_RETRY_MS) {
+      Serial.println("[射频] 正在重新初始化 CC1101...");
+      txActive = false;
+      radioReady = ccInitAsyncOOK(DEFAULT_FREQ_MHZ);
+      lastRadioRetryMs = millis();
+      if (radioReady) {
+        rmtAttachGdo0();
+        bandAwake = false;
+        darkWakeActive = false;
+        txStreakStartMs = 0;
+        if (idleKeepAwake || hasPendingFx) beginDarkWake();
+      }
+    }
     return;
   }
 
@@ -1970,6 +2227,22 @@ void loop() {
 
   if (now - lastFrameMs < MIN_FRAME_INTERVAL_MS) {
     return;
+  }
+
+  //    [次高优先级] 不发光的唤醒。有线灯光亮着时让它照常播 (彩色帧同样能唤醒手环)
+  if (darkWakeActive) {
+    if (txStreakStartMs != 0 && now - txStreakLastMs <= TX_GAP_RESET_MS &&
+        now - txStreakStartMs >= DARK_WAKE_MS) {
+      finishDarkWake();
+      return;
+    }
+    if (!keepAliveOn) {
+      pendingOffBurst = 0;
+      pixmobSendColor(0, 0, 0, 1, 7, 1, 0, currentGroup, true);
+      noteTxStreak();
+      lastIdleAwakeMs = millis();
+      return;
+    }
   }
 
   //    [中优先级] 关灯连发脉冲
@@ -1989,7 +2262,12 @@ void loop() {
       pixmobSendColor(curR, curG, curB, curAttack, curHold, curRelease, curRand, currentGroup, true);
       dirtyColor = false;
       lastIdleAwakeMs = millis();
+      noteTxStreak();
+      extendLease(DEFAULT_LEASE_MS);
     }
+  } else if (idleKeepAwake && (int32_t)(now - leaseUntilMs) >= 0) {
+    enterBandSleep();
+    Serial.println("[省电] 一段时间没有新指令，停止保活，手环约 15 秒后休眠");
   } else if (idleKeepAwake && (now - lastIdleAwakeMs >= IDLE_KEEP_AWAKE_MS)) {
     //  [低优先级] 空闲每 2 秒发 3 帧黑帧防睡死 (不发光，防止下次切色又要等 35 秒)
     uint8_t wakeFrame[9];

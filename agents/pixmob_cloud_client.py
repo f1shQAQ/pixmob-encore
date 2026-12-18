@@ -37,6 +37,7 @@ import hmac
 import json
 import os
 import secrets
+import socket
 import ssl
 import subprocess
 import sys
@@ -121,6 +122,17 @@ APPROVAL_GRACE_S = 1.0        # hook 触发的请求存在超过 1 秒才亮灯�
 TOMBSTONE_S = 20.0            # 结束事件先于开始事件到达时，记住它多久
 CONTROLLER_BEAT_STALE_S = 3.0
 CONTROLLER_IDLE_EXIT_S = 30.0
+
+# ======================== 手环省电：干活时叫醒，闲下来就睡 ========================
+# 深睡的手环要连续收约 35 秒信号才会醒，所以 agent 一开始干活就发 wakedark (不发光的唤醒)。
+# 唤醒、排队和到时自动休眠都由固件完成，电脑死机或断网时手环也会自己睡着。
+BAND_WORK_LEASE_S = 900       # 干活期间每次让手环保持清醒这么久
+BAND_RENEW_BELOW_S = 600      # 剩余时间少于这么多、agent 又有动作时续期
+BAND_IDLE_DEFAULT_S = 120     # 全部做完后再保持清醒多久 (配置 band_idle_sleep_s)
+BAND_IDLE_MIN_S, BAND_IDLE_MAX_S = 10, 3600
+BEMFA_TCP_ADDR = ("bemfa.com", 8344)
+ACK_WAIT_S = 2.5
+BROWNOUT_RECENT_S = 600
 
 APPROVAL_OUTCOMES: dict[str, dict[str, Any]] = {
     "approved": {
@@ -291,9 +303,25 @@ def light_payload(key: str, settings: dict[str, Any]) -> tuple[str, float]:
     return payload, ms / 1000
 
 
+def lights_paused(cfg: dict[str, Any]) -> bool:
+    """用户在桌面控制台点了「暂停提醒」：所有 agent 灯都不亮，也不唤醒手环。"""
+    return cfg.get("agent_lights_paused") is True
+
+
+def band_idle_s(cfg: dict[str, Any]) -> int:
+    try:
+        val = int(float(cfg.get("band_idle_sleep_s", BAND_IDLE_DEFAULT_S)))
+    except (TypeError, ValueError, OverflowError):
+        val = BAND_IDLE_DEFAULT_S
+    return max(BAND_IDLE_MIN_S, min(BAND_IDLE_MAX_S, val))
+
+
 def light_scene(key: str, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     """某个场景现在该发什么灯：{enabled, payload, duration_s, description}；被关掉时 payload 为空串。"""
-    s = light_scene_settings(key, load_local_config() if cfg is None else cfg)
+    cfg = load_local_config() if cfg is None else cfg
+    if lights_paused(cfg):
+        return {"enabled": False, "payload": "", "duration_s": 0.0, "description": "用户已暂停提醒，手环不亮"}
+    s = light_scene_settings(key, cfg)
     if not s["enabled"]:
         return {"enabled": False, "payload": "", "duration_s": 0.0, "description": f"{s['label']}：用户已关闭这个灯"}
     payload, duration_s = light_payload(key, s)
@@ -306,6 +334,7 @@ def light_scene(key: str, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
 ALERT_DEFAULT_DEDUPE_S = 6 * 3600
 ALERT_KEY_RETENTION_S = 7 * 24 * 3600
 DONE_RECENT_S = 60.0          # 1 分钟内已闪过完成灯就不再重复 (模型自己发过 / 多个 hook 同时触发)
+DONE_EVERY_TURN_S = 1         # done_min_turn_s 设成 1 表示每次做完都亮
 DONE_DEFAULT_MIN_TURN_S = 60  # hook 自动判断：一轮工作超过这么久才算「耗时任务」
 TURN_RETENTION_S = 24 * 3600
 
@@ -569,7 +598,8 @@ class PixMobCloudClient:
         if not self.has_cloud_credentials:
             raise ValueError("未配置巴法云 UID 或 Topic (请在桌面控制台保存或设置环境变量 BEMFA_UID / BEMFA_TOPIC)")
 
-        packet = build_signed_packet(cmd_payload, self.hmac_secret)
+        ts_ms = next_monotonic_ts_ms()
+        packet = build_signed_packet(cmd_payload, self.hmac_secret, ts_ms)
         body_dict = {
             "uid": self.bemfa_uid,
             "topic": self.bemfa_topic,
@@ -600,6 +630,7 @@ class PixMobCloudClient:
             "topic": self.bemfa_topic,
             "payload": cmd_payload,
             "online_subscribers": resp_json.get("data", 0),
+            "ts_ms": ts_ms,
         }
 
     def push_local(self, cmd_payload: str) -> dict[str, Any]:
@@ -662,6 +693,125 @@ class PixMobCloudClient:
 SendFn = Callable[[str], dict[str, Any]]
 
 
+# ======================== ESP32 回执：确认指令真的被执行 ========================
+
+def parse_ack(msg: str, secret: str = "") -> dict[str, Any] | None:
+    """解析固件回执 a1|<指令时间戳>|<结果>,L0,G1,R1,A1,B0,U123|<签名>；不是回执或签名不对返回 None。"""
+    body, _, sig = msg.strip().rpartition("|")
+    parts = body.split("|")
+    if len(parts) != 3 or parts[0] != "a1":
+        return None
+    if secret and not hmac.compare_digest(sig.lower().encode(), compute_hmac_hex16(secret, body).encode()):
+        return None
+    try:
+        fields = parts[2].split(",")
+        flags = {f[0]: int(f[1:]) for f in fields[1:]}
+        return {
+            "ts_ms": int(parts[1]), "result": fields[0], "locked": bool(flags.get("L")),
+            "wire_ok": flags.get("G", 1) == 1, "radio_ok": flags.get("R", 1) == 1, "awake": bool(flags.get("A")),
+            "brownout": bool(flags.get("B")), "uptime_s": flags.get("U", 0),
+        }
+    except (ValueError, IndexError):
+        return None
+
+
+class AckListener:
+    """在后台订阅同一个巴法云主题，接收 ESP32 的回执。连不上时只是没有回执，不影响发灯。"""
+
+    def __init__(self, uid: str, topic: str, secret: str, addr: tuple[str, int] = BEMFA_TCP_ADDR) -> None:
+        self._uid, self._topic, self._secret, self._addr = uid, topic, secret, addr
+        self._cond = threading.Condition()
+        self._acks: dict[int, dict[str, Any]] = {}
+        self._ready = False
+        self._stop = threading.Event()
+        threading.Thread(target=self._run, name="PixMobAck", daemon=True).start()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def wait_ready(self, timeout_s: float) -> bool:
+        with self._cond:
+            return self._cond.wait_for(lambda: self._ready, timeout_s)
+
+    def wait(self, ts_ms: int, timeout_s: float = ACK_WAIT_S) -> dict[str, Any] | None:
+        with self._cond:
+            self._cond.wait_for(lambda: ts_ms in self._acks, timeout_s)
+            return self._acks.pop(ts_ms, None)
+
+    def _handle(self, line: str) -> None:
+        if line.startswith("cmd=1&res=1"):
+            with self._cond:
+                self._ready = True
+                self._cond.notify_all()
+            return
+        ack = parse_ack(line.split("&msg=", 1)[1], self._secret) if "&msg=" in line else None
+        if ack:
+            with self._cond:
+                self._acks[ack["ts_ms"]] = ack
+                while len(self._acks) > 50:
+                    self._acks.pop(next(iter(self._acks)))
+                self._cond.notify_all()
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                with socket.create_connection(self._addr, timeout=5) as sock:
+                    sock.sendall(f"cmd=1&uid={self._uid}&topic={self._topic}\r\n".encode())
+                    sock.settimeout(1.0)
+                    buf, last_ping = b"", time.time()
+                    while not self._stop.is_set():
+                        if time.time() - last_ping > 25:
+                            sock.sendall(b"ping\r\n")
+                            last_ping = time.time()
+                        try:
+                            data = sock.recv(2048)
+                        except TimeoutError:
+                            continue
+                        if not data:
+                            break
+                        buf = (buf + data)[-8192:]
+                        while b"\n" in buf:
+                            line, buf = buf.split(b"\n", 1)
+                            self._handle(line.decode("utf-8", "replace").strip())
+            except OSError:
+                pass
+            with self._cond:
+                self._ready = False
+            self._stop.wait(3.0)
+
+
+def esp_state_path() -> Path:
+    return state_dir() / "esp.json"
+
+
+def record_ack(ack: dict[str, Any] | None) -> dict[str, Any]:
+    """记下 ESP32 最近一次的状态，供桌面控制台显示；ack=None 表示没等到回执。"""
+    st = _read_json(esp_state_path())
+    st = {**ack, "missed": 0} if ack else {**st, "missed": int(st.get("missed") or 0) + 1}
+    st["t"] = time.time()
+    with suppress(OSError):
+        _write_json_atomic(esp_state_path(), st)
+    return st
+
+
+def esp_problem(st: dict[str, Any] | None = None) -> str:
+    """把 ESP32 状态翻译成一句人话；没有已知问题返回空串。从没收到过回执 (旧固件) 时不下结论。"""
+    st = _read_json(esp_state_path()) if st is None else st
+    if "result" not in st:
+        return ""
+    if st.get("missed"):
+        return "ESP32 没有回应：检查它有没有通电、连上 Wi-Fi"
+    if st.get("locked") or st["result"] == "locked":
+        return "ESP32 的无线指令被锁住了：长按板子上的 BOOT 键 3 秒解锁，或插 USB 后在客户端点「解除公网屏蔽」"
+    if not st.get("radio_ok", True):
+        return "ESP32 找不到射频模块 CC1101：检查杜邦线和 3.3V 供电"
+    if not st.get("wire_ok", True):
+        return "紫色数据线断开了：重新插紧 CC1101 的 GDO0 和 ESP32 的 D4"
+    if st.get("brownout") and int(st.get("uptime_s") or 0) < BROWNOUT_RECENT_S:
+        return "ESP32 刚因为供电不足重启过：换一根短一点的 USB 线或更好的电源"
+    return ""
+
+
 class SpacedSender:
     """
     串行化发送，并保证相邻两条指令间隔 >= 0.6s，避免撞上固件 500ms 冷却被静默丢弃。
@@ -710,7 +860,13 @@ def make_sender(
             }
         return _dry
 
-    return SpacedSender(lambda payload: _client().send_command(payload, prefer=prefer))
+    def _send(payload: str) -> dict[str, Any]:
+        res = _client().send_command(payload, prefer=prefer)
+        if payload == "sleep":
+            band_forget()
+        return res
+
+    return SpacedSender(_send)
 
 
 def wake_full(send: SendFn, quick: bool = False, sleep_fn: Callable[[float], None] = time.sleep) -> list[dict[str, Any]]:
@@ -933,6 +1089,36 @@ def note_external_fx(duration_s: float) -> None:
         st["pause_until"] = max(float(st.get("pause_until") or 0.0), until)
 
 
+# ======================== 手环省电：跨进程状态 ========================
+# approvals.json 的 band 字段: lease_until=手环预计清醒到什么时候, want=需要唤醒或续期, release=都做完了，可以准备睡
+
+def _band(st: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(st.get("band"), dict):
+        st["band"] = {}
+    return st["band"]
+
+
+def band_touch(agent: str, session: str, cfg: dict[str, Any] | None = None) -> bool:
+    """agent 正在干活时调用 (收到消息、每次工具调用)。返回 True 表示要唤醒或续期，调用方随后 ensure_controller()。"""
+    cfg = load_local_config() if cfg is None else cfg
+    if not any(light_scene(k, cfg)["enabled"] for k in ("waiting", "done")):
+        return False
+    with _approvals_txn() as st:
+        if f"{agent}:{session}" not in (st.get("turns") or {}):
+            return False  # 这一轮已经结束，迟到的工具事件不该再叫醒手环
+        band = _band(st)
+        band["release"] = False
+        if float(band.get("lease_until") or 0.0) - time.time() < BAND_RENEW_BELOW_S:
+            band["want"] = True
+        return bool(band.get("want"))
+
+
+def band_forget() -> None:
+    """手环已被要求休眠：下次干活时重新唤醒。"""
+    with _approvals_txn() as st:
+        st["band"] = {}
+
+
 def approval_status() -> dict[str, Any]:
     now = time.time()
     with _approvals_txn(write=False) as st:
@@ -958,6 +1144,7 @@ def approval_status() -> dict[str, Any]:
         "queued_flashes": len(snap["queue"]),
         "controller_running": now - beat < CONTROLLER_BEAT_STALE_S,
         "recent_events": snap["log"][-10:],
+        "esp_problem": esp_problem(),
     }
 
 
@@ -982,6 +1169,8 @@ def turn_end(agent: str, session: str) -> float | None:
         turns = st.get("turns") if isinstance(st.get("turns"), dict) else {}
         started = turns.pop(key, None)
         st["turns"] = turns
+        if started is not None and not turns:
+            _band(st)["release"] = True  # 所有 agent 都做完了
     return None if started is None else max(0.0, time.time() - float(started))
 
 
@@ -997,18 +1186,21 @@ def notify_turn_done(
     免打扰时段、或 1 分钟内已经闪过完成灯 (例如模型自己发过) 时跳过。返回 (是否排队, 说明)。
     """
     duration = turn_end(agent, session)
-    if duration is None:
-        return False, "没有记录到本轮开始时间，不闪完成灯"
     if min_turn_s <= 0:
         return False, "完成灯已关闭 (done_min_turn_s <= 0)"
-    if duration < min_turn_s:
+    every_time = min_turn_s <= DONE_EVERY_TURN_S
+    if duration is None and not every_time:
+        return False, "没有记录到本轮开始时间，不闪完成灯"
+    duration = duration or 0.0
+    if duration < min_turn_s and not every_time:
         return False, f"本轮只用了 {int(duration)} 秒（不到 {int(min_turn_s)} 秒），不闪完成灯"
     cfg = load_local_config() if cfg is None else cfg
     scene = light_scene("done", cfg)
     if not scene["enabled"]:
         return False, "完成灯已在灯效设置里关闭"
     gate = AlertGate(cfg)
-    reason = gate.skip_reason("done", "__done__", False, DONE_RECENT_S)
+    # 去重只为避免和模型自己发的重复；门槛调低时跟着缩短，否则接连做完的短任务会漏闪
+    reason = gate.skip_reason("done", "__done__", False, min(DONE_RECENT_S, max(5.0, min_turn_s)))
     if reason:
         return False, f"跳过完成灯：{reason}"
     with _approvals_txn() as st:
@@ -1078,6 +1270,7 @@ def run_controller(
     idle_exit_s: float = CONTROLLER_IDLE_EXIT_S,
     tick_s: float = 0.25,
     log: Callable[[str], None] | None = None,
+    listener: AckListener | None = None,
 ) -> str:
     """
     单实例控制进程：唯一负责审批相关的发灯。
@@ -1085,6 +1278,8 @@ def run_controller(
       - 结果灯队列：按顺序播放，播完若仍有槽位在等则立即补回琥珀灯。
       - 提醒灯 / 唤醒流期间 (pause_until) 不发任何指令。
       - 琥珀灯还亮着但已没有可见槽位：发 off 熄灭。
+      - agent 开始干活时不发光地唤醒手环，全部做完后让它过一会儿自己休眠 (band_touch / turn_end)。
+      - 有 listener 时等 ESP32 回执；结果灯没送到会补发一次，并记下故障原因。
       - 空闲 idle_exit_s 秒后退出。返回 'idle' 或 'already_running'。
     """
     def _default_log(msg: str) -> None:
@@ -1095,6 +1290,26 @@ def run_controller(
     if not lock.acquire():
         return "already_running"
 
+    last_problem = ""
+
+    def deliver(payload: str) -> bool:
+        """发送并核对回执。返回 False 表示确定没送到 (以前收到过回执，这次没有)；发送失败抛异常。"""
+        nonlocal last_problem
+        if listener is not None:
+            listener.wait_ready(ACK_WAIT_S)
+        ts_ms = send(payload).get("ts_ms")
+        if listener is None or not ts_ms:
+            return True
+        ack = listener.wait(ts_ms)
+        if ack is None and not listener.wait_ready(0):
+            return True  # 电脑自己没连上回执通道，不能怪 ESP32
+        st = record_ack(ack)
+        problem = esp_problem(st)
+        if problem and problem != last_problem:
+            log(f"故障: {problem}")
+        last_problem = problem
+        return ack is not None or "result" not in st
+
     beat_path = state_dir() / "controller.json"
     fx_s = HOLD_FX_MS / 1000.0
     refresh_margin = fx_s - HOLD_REFRESH_S
@@ -1104,6 +1319,8 @@ def run_controller(
         amber_escalated = False
         busy_until = 0.0       # 结果灯播放结束时间
         retry_at = 0.0
+        band_retry_at = 0.0
+        band_fails = 0
         seen_pause = 0.0
         idle_since: float | None = None
         last_beat = 0.0
@@ -1128,6 +1345,9 @@ def run_controller(
                     flash = st["queue"].pop(0)
                 slots = [dict(s) for s in st["slots"].values()]
                 queued = len(st["queue"])
+                band = dict(_band(st)) if st.get("band") else {}
+                if band.get("release") and not band.get("want") and float(band.get("lease_until") or 0.0) <= now:
+                    st["band"]["release"] = band["release"] = False  # 手环本来就没醒，不用管
 
             if pause_until != seen_pause:
                 seen_pause = pause_until
@@ -1135,13 +1355,39 @@ def run_controller(
                     amber_until = 0.0  # 提醒灯 / 唤醒流会覆盖琥珀灯，结束后需要补发
 
             if flash is not None:
-                try:
-                    send(flash["payload"])
-                    log(f"结果灯: {flash.get('label')}")
-                except Exception as exc:
-                    log(f"结果灯发送失败: {exc}")
+                for attempt in range(3):  # 网络偶尔抖动，失败就再试两次
+                    try:
+                        if not deliver(flash["payload"]):
+                            log(f"结果灯没有送到，补发一次: {flash.get('label')}")
+                            if not deliver(flash["payload"]):
+                                log(f"结果灯仍然没有送到: {flash.get('label')}")
+                                break
+                        log(f"结果灯: {flash.get('label')}")
+                        break
+                    except Exception as exc:
+                        log(f"结果灯发送失败（第 {attempt + 1} 次）: {exc}")
+                        time.sleep(1.0)
                 busy_until = time.time() + float(flash.get("duration_s") or 1.0)
                 amber_until = 0.0
+            elif now >= blocked_until and now >= band_retry_at and (
+                band.get("want") or (band.get("release") and not slots)
+            ):
+                want = bool(band.get("want"))
+                lease = BAND_WORK_LEASE_S if want else band_idle_s(load_local_config())
+                try:
+                    deliver(f"wakedark:{lease}")
+                    log("agent 开始干活，唤醒手环 / 续期" if want else f"都做完了，手环 {lease} 秒后休眠")
+                    band_fails = 0
+                    with _approvals_txn() as st:
+                        _band(st).update({"lease_until": now + lease, "want" if want else "release": False})
+                except Exception as exc:
+                    band_fails += 1
+                    band_retry_at = time.time() + 3.0
+                    log(f"手环唤醒 / 休眠指令发送失败（第 {band_fails} 次）: {exc}")
+                    if band_fails >= 3:  # 放弃；下次 agent 有动作时会再试
+                        band_fails = 0
+                        with _approvals_txn() as st:
+                            _band(st).update({"want": False, "release": False})
             elif now >= blocked_until and now >= retry_at:
                 visible = [s for s in slots if _slot_visible(s, now)]
                 if visible:
@@ -1153,7 +1399,7 @@ def run_controller(
                             time.sleep(tick_s)
                             continue
                         try:
-                            send(payload)
+                            deliver(payload)
                             if amber_until <= 0.0:
                                 agents = ", ".join(sorted({str(s.get("agent", "?")) for s in visible}))
                                 log(f"等待灯亮起：{len(visible)} 个请求等待批准 ({agents})")
@@ -1174,7 +1420,7 @@ def run_controller(
                         log(f"熄灯失败: {exc}，3 秒后重试")
                         retry_at = now + 3.0
 
-            if slots or queued or flash is not None or now < busy_until:
+            if slots or queued or flash is not None or now < busy_until or band.get("want") or band.get("release"):
                 idle_since = None
             elif idle_since is None:
                 idle_since = now
@@ -1381,7 +1627,10 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.action == "_controller":
-            run_controller(send)
+            client = PixMobCloudClient.from_config(args.config or None)
+            use_ack = client.has_cloud_credentials and args.channel != "local" and not args.dry_run
+            run_controller(send, listener=AckListener(
+                client.bemfa_uid, client.bemfa_topic, client.hmac_secret) if use_ack else None)
             return 0
         if args.action == "approval":
             if args.approval_action == "start":

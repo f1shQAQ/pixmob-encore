@@ -31,7 +31,9 @@ from pixmob_cloud_client import (  # noqa: E402
     generate_hmac_secret,
     home_config_path,
     normalize_hex_color,
+    note_external_fx,
     payload_pulse,
+    payload_wake,
 )
 
 from band_model import CAL_FILE  # noqa: E402
@@ -78,11 +80,20 @@ def save_desktop_config(cfg: dict[str, Any]) -> Path:
     return CONFIG_PATH
 
 
-def save_light_settings(scenes: dict[str, Any], done_min_turn_s: float) -> None:
-    """保存「灯效设置」：只动这两个键，hook 和 MCP 下次发灯时自动读到。"""
+def save_lights_paused(paused: bool) -> None:
+    """「暂停提醒」：暂停后 agent 的灯都不亮，也不唤醒手环。"""
+    cfg = _read_json(CONFIG_PATH)
+    cfg["agent_lights_paused"] = paused
+    _write_json_atomic(CONFIG_PATH, cfg)
+
+
+def save_light_settings(scenes: dict[str, Any], done_min_turn_s: float, band_idle_sleep_s: int | None = None) -> None:
+    """保存「灯效设置」：只动这几个键，hook 和 MCP 下次发灯时自动读到。"""
     cfg = _read_json(CONFIG_PATH)
     cfg["light_scenes"] = scenes
     cfg["done_min_turn_s"] = done_min_turn_s
+    if band_idle_sleep_s is not None:
+        cfg["band_idle_sleep_s"] = band_idle_sleep_s
     _write_json_atomic(CONFIG_PATH, cfg)
 
 
@@ -106,8 +117,11 @@ class LocalFxRunner:
         self.steps: list[tuple[tuple[int, int, int], float]] = []
 
     def start(self, cmd_payload: str) -> str:
-        """启动或执行指令，返回动作类型 ('off' / 'sleep' / 'fx')。"""
+        """启动或执行指令，返回动作类型 ('off' / 'sleep' / 'wakedark' / 'fx')。"""
         cmd = cmd_payload.strip()
+        if cmd.startswith("wakedark"):  # 不发光的唤醒，只有固件能做，不影响正在播的灯
+            int(cmd.partition(":")[2] or 0)
+            return "wakedark"
         if cmd == "off":
             self.active = False
             return "off"
@@ -375,7 +389,10 @@ __all__ = [
     "generate_hmac_secret",
     "import_old_settings",
     "load_desktop_config",
+    "note_external_fx",
     "payload_pulse",
+    "payload_wake",
     "save_desktop_config",
     "save_light_settings",
+    "save_lights_paused",
 ]

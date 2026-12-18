@@ -25,6 +25,8 @@ from PySide6.QtWidgets import (
 
 from local_bridge import LocalFxRunner, load_desktop_config, save_light_settings
 from pixmob_cloud_client import (
+    BAND_IDLE_DEFAULT_S,
+    BAND_IDLE_MAX_S,
     DONE_DEFAULT_MIN_TURN_S,
     HOLD_SCENES,
     LIGHT_EFFECTS,
@@ -32,6 +34,7 @@ from pixmob_cloud_client import (
     LIGHT_MIN_S,
     LIGHT_SCENES,
     LIGHT_SPEEDS,
+    band_idle_s,
     light_payload,
     light_scene_settings,
 )
@@ -93,9 +96,21 @@ class LightSceneDialog(QDialog):
         self.spin_done.setFixedWidth(100)
         done_row.addWidget(QLabel("「任务做完了」只在一轮工作超过"))
         done_row.addWidget(self.spin_done)
-        done_row.addWidget(QLabel("时才亮"))
+        done_row.addWidget(QLabel("时才亮（设成 1 秒 = 每次做完都亮）"))
         done_row.addStretch(1)
         outer.addLayout(done_row)
+
+        idle_row = QHBoxLayout()
+        self.spin_idle = QSpinBox()
+        self.spin_idle.setRange(1, BAND_IDLE_MAX_S // 60)
+        self.spin_idle.setSuffix(" 分钟")
+        self.spin_idle.setFixedWidth(100)
+        self.spin_idle.setToolTip("睡着后再叫醒约 40 秒；给 agent 发消息时会自动提前叫醒")
+        idle_row.addWidget(QLabel("agent 都做完后，手环保持清醒"))
+        idle_row.addWidget(self.spin_idle)
+        idle_row.addWidget(QLabel("再休眠（越短越省电）"))
+        idle_row.addStretch(1)
+        outer.addLayout(idle_row)
 
         self.lbl_status = QLabel()
         self.lbl_status.setObjectName("SubLabel")
@@ -216,12 +231,14 @@ class LightSceneDialog(QDialog):
             self._rows["done"]["enabled"].setChecked(False)
             done_min = DONE_DEFAULT_MIN_TURN_S
         self.spin_done.setValue(done_min)
+        self.spin_idle.setValue(max(1, round(band_idle_s(cfg) / 60)))
         self.lbl_status.setText("点「试灯」看效果，改完点「保存」才会生效。")
 
     def _reset(self) -> None:
         for key in self._rows:
             self._show(key, LIGHT_SCENES[key])
         self.spin_done.setValue(DONE_DEFAULT_MIN_TURN_S)
+        self.spin_idle.setValue(BAND_IDLE_DEFAULT_S // 60)
         self.lbl_status.setText("已恢复成默认灯效，点「保存」生效。")
 
     def _save(self) -> None:
@@ -232,7 +249,7 @@ class LightSceneDialog(QDialog):
             if any(s[f] != LIGHT_SCENES[key][f] for f in FIELDS):
                 changed[key] = s
         try:
-            save_light_settings(changed, self.spin_done.value())
+            save_light_settings(changed, self.spin_done.value(), self.spin_idle.value() * 60)
         except OSError as exc:
             self.lbl_status.setText(f"保存失败：{exc}")
             return

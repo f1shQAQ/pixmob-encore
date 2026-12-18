@@ -55,9 +55,12 @@ from local_bridge import (
     generate_hmac_secret,
     import_old_settings,
     load_desktop_config,
+    note_external_fx,
     payload_pulse,
+    payload_wake,
     save_desktop_config,
 )
+from pixmob_cloud_client import band_forget, esp_problem
 from pixmob_serial import PixMobSerialController, list_serial_ports
 
 
@@ -70,6 +73,8 @@ class UiBridge(QObject):
     audio_started = Signal(str, int, int)
     audio_error = Signal(str)
     cloud_test_finished = Signal(bool, str)
+    cloud_wake_failed = Signal(str)
+    sleep_finished = Signal(bool, str)
     local_cmd_received = Signal(str)
 
 
@@ -299,9 +304,13 @@ class PixMobDesktopWindow(QMainWindow):
             self._config["hmac_secret"] = generate_hmac_secret()
         self._current_hmac_secret: str = str(self._config.get("hmac_secret", "")).strip()
         self._esp_bemfa_online: bool = False
+        self._shown_problem = ""  # 没插 USB 时正在显示的 ESP32 故障
+        self._usb_fault = ""
+        self._unlock_requested = False
 
         self._listening = False
         self._waking = False
+        self._cloud_wake_stop: threading.Event | None = None  # 非空表示正在走巴法云唤醒
         self._pc_rainbow = False
         self._pc_rainbow_hue = 0.0
         self._wake_start = 0.0
@@ -524,7 +533,7 @@ class PixMobDesktopWindow(QMainWindow):
         self.btn_demo.setToolTip("板载彩虹演示 (demo)")
         self.btn_off = QPushButton("立即关灯")
         self.btn_sleep = QPushButton("休眠省电")
-        self.btn_sleep.setToolTip("停止保活并让手环休眠省电")
+        self.btn_sleep.setToolTip("停止保活，手环约 15 秒后休眠；下次给 agent 发消息时自动唤醒。没插 USB 时走巴法云")
         self.btn_sleep.setObjectName("DangerBtn")
         power_row.addWidget(self.btn_demo)
         power_row.addWidget(self.btn_off)
@@ -636,7 +645,7 @@ class PixMobDesktopWindow(QMainWindow):
         self.wireless_dialog = self._build_wireless_dialog()
         self.agent_dialog = AgentConnectDialog(
             self, self._wrap_card_layout, self._prepare_agent_config, self.bridge.log_received.emit,
-            self._open_light_dialog, self._open_wireless_dialog,
+            self._open_light_dialog, self._open_wireless_dialog, self._on_sleep_clicked,
         )
         self.light_dialog = LightSceneDialog(self, WristbandPreviewWidget, self._try_light, self._append_log)
 
@@ -684,6 +693,14 @@ class PixMobDesktopWindow(QMainWindow):
         self.chk_publock.setStyleSheet("color: #fbbf24; font-weight: 600;")
         status_inner.addWidget(self.lbl_net_detail)
         status_inner.addWidget(self.chk_publock)
+        self.btn_unlock = QPushButton("🔓 解除公网屏蔽")
+        self.btn_unlock.setObjectName("WarnBtn")
+        self.btn_unlock.setMinimumHeight(36)
+        self.btn_unlock.setAutoDefault(False)
+        self.btn_unlock.setToolTip("屏蔽期间 ESP32 会丢弃 agent 发来的所有灯光，手环不会亮")
+        self.btn_unlock.clicked.connect(self._on_unlock_clicked)
+        self.btn_unlock.hide()
+        status_inner.addWidget(self.btn_unlock)
         outer.addWidget(self._wrap_card_layout("实时状态", status_inner))
 
         # 配网表单
@@ -1000,7 +1017,7 @@ class PixMobDesktopWindow(QMainWindow):
         self.btn_listen.clicked.connect(self._toggle_listening)
         self.btn_demo.clicked.connect(self._toggle_board_demo)
         self.btn_off.clicked.connect(self._send_off)
-        self.btn_sleep.clicked.connect(self._send_sleep)
+        self.btn_sleep.clicked.connect(self._on_sleep_clicked)
 
         self.slider_sens.valueChanged.connect(self._on_params_changed)
         self.slider_floor.valueChanged.connect(self._on_params_changed)
@@ -1024,6 +1041,8 @@ class PixMobDesktopWindow(QMainWindow):
         self.bridge.audio_started.connect(self._on_audio_started)
         self.bridge.audio_error.connect(self._on_audio_error)
         self.bridge.cloud_test_finished.connect(self._on_cloud_test_done)
+        self.bridge.cloud_wake_failed.connect(self._on_cloud_wake_failed)
+        self.bridge.sleep_finished.connect(self._on_sleep_finished)
         self.bridge.local_cmd_received.connect(self._on_local_api_command)
 
     def _load_config_into_inputs(self) -> None:
@@ -1096,9 +1115,35 @@ class PixMobDesktopWindow(QMainWindow):
                 f"[安全开关] 本地预设{'屏蔽' if checked else '允许'}公网无线指令 (连接 ESP32 后可同步硬件开关)"
             )
 
+    def _on_unlock_clicked(self) -> None:
+        """解除后由 ESP32 回报的 LOCK=0 收起按钮，不提前显示成功。"""
+        if not self.serial.is_connected:
+            QMessageBox.information(
+                self, "需要连接 ESP32",
+                "屏蔽期间 ESP32 不接受云端指令，只能在它旁边解除：\n\n"
+                "• 插上 USB，点「连接 ESP32」，再点一次这个按钮；\n"
+                "• 或者长按板子上的 BOOT 键 3 秒。",
+            )
+            return
+        self._unlock_requested = True
+        self.serial.send_publock(False)
+        self.serial.request_netstatus()
+        self._append_log("[安全开关] 正在解除公网屏蔽...")
+
     def _poll_esp_netstatus(self) -> None:
         if self.serial.is_connected and not self._waking:
             self.serial.request_netstatus()
+        elif not self.serial.is_connected:
+            # 没插 USB：显示 agent 最近一次发灯时 ESP32 报告的故障
+            problem = esp_problem()
+            self.btn_unlock.setVisible("锁住" in problem)
+            if problem != self._shown_problem:
+                self._shown_problem = problem
+                self.cloud_badge.setText("⚠ ESP32 有故障" if problem else "巴法云: 未连接")
+                self.cloud_badge.setToolTip(problem)
+                self.cloud_badge.setStyleSheet("color: #ef4444; border-color: #ef4444;" if problem else "")
+                if problem:
+                    self._append_log(f"[故障] {problem}")
 
     def _on_esp_netstatus(self, ns: dict[str, str]) -> None:
         wifi_ok = ns.get("WIFI") == "1"
@@ -1109,11 +1154,33 @@ class PixMobDesktopWindow(QMainWindow):
         ip_str = ns.get("IP", "0.0.0.0")
         topic = ns.get("TOPIC", "-")
         self._esp_bemfa_online = bemfa_ok
+        self._shown_problem = ""
+        # 旧固件没有这几个字段，按正常处理
+        fault = ""
+        if ns.get("RADIO") == "0":
+            fault = "找不到射频模块 CC1101：检查杜邦线和 3.3V 供电"
+        elif ns.get("GDO") == "0":
+            fault = "紫色数据线断开了：重新插紧 CC1101 的 GDO0 和 ESP32 的 D4"
+        elif ns.get("BROWNOUT") == "1":
+            fault = "上次重启是因为供电不足：换一根短一点的 USB 线或更好的电源"
+        if fault != self._usb_fault:
+            self._usb_fault = fault
+            if fault:
+                self._append_log(f"[故障] {fault}")
+        self.cloud_badge.setToolTip(fault)
 
         with QSignalBlocker(self.chk_publock):
             self.chk_publock.setChecked(lock_on)
+        self.btn_unlock.setVisible(lock_on)
+        self.lbl_net_detail.setStyleSheet(f"color: {'#fbbf24' if lock_on else '#7ee787'}; font-size: 13px;")
+        if self._unlock_requested and not lock_on:
+            self._unlock_requested = False
+            self._append_log("[安全开关] 已解除公网屏蔽，agent 的灯可以正常亮了")
 
-        if lock_on:
+        if ns.get("RADIO") == "0" or ns.get("GDO") == "0":
+            self.cloud_badge.setText("⚠ 射频接线故障")
+            self.cloud_badge.setStyleSheet("color: #ef4444; border-color: #ef4444;")
+        elif lock_on:
             self.cloud_badge.setText("公网已屏蔽 (LOCK)")
             self.cloud_badge.setStyleSheet("color: #fbbf24; border-color: #f59e0b;")
         elif bemfa_ok:
@@ -1158,11 +1225,10 @@ class PixMobDesktopWindow(QMainWindow):
         def worker() -> None:
             try:
                 client = PixMobCloudClient(bemfa_uid=uid, bemfa_topic=topic, hmac_secret=sec)
-                res = client.send_command(payload_pulse("#00F5D4", duration_ms=3000, period_ms=750), prefer="cloud")
-                subs = res.get("online_subscribers", 0)
+                client.send_command(payload_pulse("#00F5D4", duration_ms=3000, period_ms=750), prefer="cloud")
                 msg = (
-                    f"巴法云 HTTPS 推送成功 ✓ (主题={topic}, 在线订阅设备数={subs})！"
-                    f"请观察手环是否亮起 3 秒赛博青呼吸脉冲。"
+                    f"巴法云 HTTPS 推送成功 ✓ (主题={topic})！"
+                    f"请观察手环是否亮起 3 秒赛博青呼吸脉冲；没亮就先点「一键唤醒手环」再试。"
                 )
                 self.bridge.cloud_test_finished.emit(True, msg)
             except Exception as exc:
@@ -1181,6 +1247,10 @@ class PixMobDesktopWindow(QMainWindow):
     def _on_local_api_command(self, payload: str) -> None:
         if self.chk_publock.isChecked():
             self._append_log(f"[本地API] 当前勾选了屏蔽无线/外部指令，已忽略: {payload}")
+            return
+        if payload.startswith("wakedark"):  # 交给固件在后台唤醒，不打断正在播的音乐
+            if not self.serial.send_raw(payload):
+                self._append_log("[本地API] 没有连接 ESP32，无法唤醒手环")
             return
         self._play_local_fx(payload)
 
@@ -1289,8 +1359,13 @@ class PixMobDesktopWindow(QMainWindow):
     # ======================== 唤醒流程 ========================
     def _start_wake(self) -> None:
         if not self.serial.is_connected:
-            QMessageBox.information(self, "请先连接 ESP32", "请先点击左上角“连接 ESP32”。")
-            return
+            if not load_desktop_config().get("bemfa_uid"):
+                QMessageBox.information(
+                    self, "请先连接 ESP32",
+                    "请先点击左上角“连接 ESP32”。\n\n配好巴法云以后，不插 USB 也能唤醒手环。",
+                )
+                return
+            self._cloud_wake_stop = threading.Event()
         self._local_fx.active = False
         self._local_fx_timer.stop()
         self._stop_pc_rainbow()
@@ -1301,9 +1376,37 @@ class PixMobDesktopWindow(QMainWindow):
         self._wake_start = time.monotonic()
         self.wake_progress.setValue(0)
         self.wake_panel.setVisible(True)
+        self.btn_wake_done.setVisible(self._cloud_wake_stop is None)
         self.btn_wake.setEnabled(False)
         self._wake_timer.start()
+        if self._cloud_wake_stop is not None:
+            self._append_log("[唤醒] 没有连接 USB，正在通过巴法云唤醒手环（约 40 秒），请把手环放在 ESP32 旁边。")
+            threading.Thread(
+                target=self._cloud_wake_worker, args=(self._cloud_wake_stop,), name="PixMobCloudWake", daemon=True
+            ).start()
+            return
         self._append_log("[唤醒] 正在发送 40 秒实测有效的同步彩虹唤醒流，屏幕与手环完全同色；亮起即可点“立即切入监听”！")
+
+    def _cloud_wake_worker(self, stop: threading.Event) -> None:
+        try:
+            cfg = load_desktop_config()
+            client = PixMobCloudClient(
+                bemfa_uid=cfg["bemfa_uid"], bemfa_topic=cfg["bemfa_topic"], hmac_secret=cfg["hmac_secret"]
+            )
+            note_external_fx(self._wake_duration)  # 唤醒期间 agent 的灯先让一让
+            # 固件单条指令最长 20 秒，而深睡手环要约 35 秒才醒，所以连发两条
+            client.send_command(payload_wake(20000), prefer="cloud")
+            if not stop.wait(19.5):
+                client.send_command(payload_wake(20000), prefer="cloud")
+        except Exception as exc:
+            if not stop.is_set():
+                self.bridge.cloud_wake_failed.emit(str(exc))
+
+    def _on_cloud_wake_failed(self, message: str) -> None:
+        self._cancel_wake()
+        self.preview.set_state((0, 0, 0), False, "唤醒失败")
+        self._append_log(f"[唤醒] 巴法云推送失败: {message}")
+        QMessageBox.warning(self, "唤醒失败", f"巴法云推送失败: {message}")
 
     def _on_wake_tick(self) -> None:
         elapsed = time.monotonic() - self._wake_start
@@ -1313,12 +1416,18 @@ class PixMobDesktopWindow(QMainWindow):
         self._last_sent_rgb = rgb
         if self.serial.is_connected:
             self.serial.send_rgb(rgb[0], rgb[1], rgb[2], 0, 3, 2, fps_limit=15.0)
+        cloud = self._cloud_wake_stop is not None
         self.preview.set_state(
             rgb,
             False,
-            f"正在同步唤醒手环... {int(elapsed)}s / {int(self._wake_duration)}s (亮起即可点右侧切入)",
+            f"正在{'通过巴法云' if cloud else '同步'}唤醒手环... {int(elapsed)}s / {int(self._wake_duration)}s"
+            + ("" if cloud else " (亮起即可点右侧切入)"),
         )
-        if elapsed >= self._wake_duration:
+        if elapsed >= self._wake_duration and cloud:
+            self._cancel_wake()
+            self.preview.set_state((0, 0, 0), False, "唤醒完成")
+            self._append_log("[唤醒] 唤醒结束。手环没亮彩虹光的话，检查 ESP32 有没有通电联网，手环离它近不近。")
+        elif elapsed >= self._wake_duration:
             self._finish_wake_and_listen()
 
     def _demo_rgb(self, t: float) -> tuple[float, float, float]:
@@ -1329,6 +1438,9 @@ class PixMobDesktopWindow(QMainWindow):
     def _cancel_wake(self) -> None:
         if self._waking:
             self._waking = False
+            if self._cloud_wake_stop is not None:
+                self._cloud_wake_stop.set()
+                self._cloud_wake_stop = None
             self._wake_timer.stop()
             self.wake_panel.setVisible(False)
             self.btn_wake.setEnabled(True)
@@ -1623,6 +1735,35 @@ class PixMobDesktopWindow(QMainWindow):
         self.preview.set_state((0, 0, 0), False, "已停止保活，手环约 15 秒后休眠省电")
         if self.serial.is_connected:
             self.serial.send_sleep()
+            band_forget()
+
+    def _on_sleep_clicked(self) -> None:
+        """「休眠省电」：插着 USB 走串口，否则走巴法云；都没有就如实说没发出去。"""
+        if self.serial.is_connected:
+            self._send_sleep()
+            return
+        cfg = load_desktop_config()
+        if not cfg.get("bemfa_uid"):
+            self._append_log("[休眠] 没有连接 ESP32，也没有配置巴法云，指令没有发出去")
+            return
+        self._send_sleep()
+        self.preview.set_state((0, 0, 0), False, "正在通过巴法云让手环休眠...")
+
+        def worker() -> None:
+            try:
+                PixMobCloudClient(
+                    bemfa_uid=cfg["bemfa_uid"], bemfa_topic=cfg["bemfa_topic"], hmac_secret=cfg["hmac_secret"]
+                ).send_command("sleep", prefer="cloud")
+                band_forget()
+                self.bridge.sleep_finished.emit(True, "已通过巴法云发出休眠指令，手环约 15 秒后睡着")
+            except Exception as exc:
+                self.bridge.sleep_finished.emit(False, f"巴法云推送失败，手环没有休眠: {exc}")
+
+        threading.Thread(target=worker, name="PixMobCloudSleep", daemon=True).start()
+
+    def _on_sleep_finished(self, ok: bool, message: str) -> None:
+        self.preview.set_state((0, 0, 0), False, "已休眠" if ok else "休眠失败")
+        self._append_log(f"[休眠] {message}")
 
     def _append_log(self, text: str) -> None:
         ts = time.strftime("%H:%M:%S")

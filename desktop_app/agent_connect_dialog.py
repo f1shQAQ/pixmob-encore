@@ -15,16 +15,16 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
+from PySide6.QtWidgets import QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 if not getattr(sys, "frozen", False):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "agents" / "integrations"))
 
 import install_hooks as ih  # noqa: E402
 from grok_guide_dialog import GrokGuideDialog  # noqa: E402
-from local_bridge import load_desktop_config  # noqa: E402  (顺带把 agents/ 加进 sys.path)
-from pixmob_cloud_client import light_scene, state_dir  # noqa: E402
+from local_bridge import load_desktop_config, save_lights_paused  # noqa: E402  (顺带把 agents/ 加进 sys.path)
+from pixmob_cloud_client import esp_problem, light_scene, lights_paused, load_local_config, state_dir  # noqa: E402
 
 # (标识, 显示名, 说明, 接入后还要做什么)
 AGENTS = [
@@ -59,6 +59,8 @@ def agent_state(agent: str) -> tuple[str, str]:
 
 def run_light_test(hold_s: float = 4.0) -> tuple[bool, str]:
     """用和 agent 相同的 hook 程序走一遍「等待批准 → 批准」，返回 (是否成功, 说明)。"""
+    if lights_paused(load_local_config()):
+        return False, "提醒已暂停，先取消「暂停提醒」再测试。"
     if not light_scene("waiting")["enabled"]:
         return False, "「等你批准」的灯已在灯效设置里关闭，先打开它再测试。"
     ih.ensure_hook_runtime()
@@ -90,7 +92,10 @@ def run_light_test(hold_s: float = 4.0) -> tuple[bool, str]:
         return False, failed[-1]
     if "等待灯亮起" not in text:
         return False, f"后台控制进程没有发灯，请查看 {log}"
-    return True, "指令已发出：手环应先亮「等你批准」的灯，再亮「已批准」的灯。没亮的话，先唤醒手环，并确认 ESP32 在线。"
+    problem = esp_problem()
+    if problem:
+        return False, problem
+    return True, "指令已发出：手环醒着会先亮「等你批准」、再亮「已批准」；睡着的话约 40 秒后只亮「已批准」。一直没亮就检查手环电池。"
 
 
 class AgentConnectDialog(QDialog):
@@ -104,12 +109,14 @@ class AgentConnectDialog(QDialog):
         on_log: Callable[[str], None],
         open_lights: Callable[[], None],
         open_wireless: Callable[[], None],
+        sleep_band: Callable[[], None],
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("接入 Agent")
         self.setMinimumWidth(600)
         self._prepare_config = prepare_config
         self._on_log = on_log
+        self._sleep_band = sleep_band
         self._rows: dict[str, dict] = {}
 
         outer = QVBoxLayout(self)
@@ -142,6 +149,13 @@ class AgentConnectDialog(QDialog):
         self.lbl_link.setWordWrap(True)
         self.lbl_link.setStyleSheet("color: #fbbf24;")
         outer.addWidget(self.lbl_link)
+        self.lbl_problem = QLabel()
+        self.lbl_problem.setWordWrap(True)
+        self.lbl_problem.setStyleSheet("color: #f87171; font-weight: 600;")
+        outer.addWidget(self.lbl_problem)
+        self.chk_pause = QCheckBox("暂停提醒（agent 的灯都不亮，手环休眠省电）")
+        self.chk_pause.toggled.connect(self._on_pause)
+        outer.addWidget(self.chk_pause)
         self.lbl_result = QLabel()
         self.lbl_result.setWordWrap(True)
         self.lbl_result.hide()
@@ -209,6 +223,11 @@ class AgentConnectDialog(QDialog):
         self.btn_all.setEnabled(bool(self._pending()))
         self.lbl_link.setText("还没有配置巴法云：需要保持本程序打开，并用 USB 连接 ESP32，手环才会亮。")
         self.lbl_link.setVisible(not load_desktop_config().get("bemfa_uid"))
+        problem = esp_problem()
+        self.lbl_problem.setText(f"⚠ {problem}")
+        self.lbl_problem.setVisible(bool(problem))
+        with QSignalBlocker(self.chk_pause):
+            self.chk_pause.setChecked(lights_paused(load_desktop_config()))
         self.adjustSize()
 
     def adjustSize(self) -> None:
@@ -226,6 +245,17 @@ class AgentConnectDialog(QDialog):
         self.grok_guide.show()
         self.grok_guide.raise_()
         self.grok_guide.activateWindow()
+
+    def _on_pause(self, paused: bool) -> None:
+        try:
+            save_lights_paused(paused)
+        except OSError as exc:
+            self._show_result(False, f"保存失败：{exc}")
+            self.refresh()
+            return
+        if paused:
+            self._sleep_band()
+        self._on_log("[接入 Agent] " + ("已暂停提醒" if paused else "已恢复提醒，下次给 agent 发消息时自动唤醒手环"))
 
     def _pending(self) -> list[str]:
         return [a for a, row in self._rows.items() if row["state"] in ("missing", "stale")]
@@ -275,4 +305,4 @@ class AgentConnectDialog(QDialog):
         self.btn_test.setText("测试手环灯")
         self._on_log(f"[接入 Agent] {text}")
         self._show_result(ok, text)
-        self.adjustSize()
+        self.refresh()

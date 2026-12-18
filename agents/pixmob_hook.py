@@ -223,6 +223,22 @@ def _turn_finish(agent: str, session: str, cfg: dict[str, Any], *, completed: bo
     return text
 
 
+WORKING_EVENTS = {"UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "PreInvocation"}
+
+
+def _keep_band_awake(harness: str, event: str, p: dict[str, Any]) -> str:
+    """agent 在干活：提前叫醒手环 (约 35 秒，不发光)，做完时就能马上亮灯。"""
+    if event not in WORKING_EVENTS or harness == "generic":
+        return ""
+    from pixmob_cloud_client import band_touch
+
+    session = str(p.get("session_id") or p.get("sessionId") or p.get("conversationId") or "")
+    if not band_touch(harness, session):
+        return ""
+    _ensure_controller()
+    return "; 唤醒手环"
+
+
 # ======================== 各 harness 的事件映射 ========================
 
 def handle_claude_codex(agent: str, event: str, p: dict[str, Any]) -> tuple[Any, str]:
@@ -245,7 +261,8 @@ def handle_claude_codex(agent: str, event: str, p: dict[str, Any]) -> tuple[Any,
     if event == "UserPromptSubmit":
         # 用户发了新消息时还在等的请求没等到执行 → 推断为拒绝；同时开始给这一轮计时
         action = _resolve("rejected", agent=agent, session=session, pick="all")
-        _turn_begin(agent, session)
+        # 一轮进行中也会收到这个事件（中途补发消息、后台任务通知），不能把计时清零
+        _turn_begin(agent, session, only_if_absent=True)
         return None, f"{action}; 开始计时"
     if event == "Stop":
         # 本轮结束时还在等的请求没等到执行 → 推断为拒绝；否则本轮够长就闪完成灯
@@ -290,7 +307,7 @@ def handle_grok(event: str, p: dict[str, Any]) -> tuple[Any, str]:
         return None, _resolve("rejected", agent="grok", session=session, pick="all")
     if event == "UserPromptSubmit":
         action = _resolve("rejected", agent="grok", session=session, pick="all")
-        _turn_begin("grok", session)
+        _turn_begin("grok", session, only_if_absent=True)
         return None, f"{action}; 开始计时"
     if event == "Stop":
         res = _resolve_res("rejected", agent="grok", session=session, pick="all")
@@ -436,6 +453,7 @@ def main(argv: list[str] | None = None) -> int:
             out, action = handle_antigravity(event, payload)
         else:
             out, action = handle_generic(event, payload)
+        action += _keep_band_awake(harness, event, payload)
     except Exception as exc:
         action = f"出错（已放行，不影响 agent）: {exc!r}"
 

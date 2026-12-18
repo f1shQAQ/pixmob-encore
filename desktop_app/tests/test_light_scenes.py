@@ -135,5 +135,51 @@ time.sleep(1.2)
 check("关闭" in pc.notify_turn_done("claude", "s", min_turn_s=1)[1], "关掉完成灯后不再闪")
 check(pc.send_alert(lambda p: {}, "done")["sent"] is False, "agent 主动发也不闪")
 
+
+print("[4] 每次做完都亮")
+import subprocess  # noqa: E402
+
+lb.save_light_settings({}, 60)
+state = pc.state_dir() / "approvals.json"
+
+
+def event(name):
+    subprocess.run(acd.ih.hook_argv("claude"), input=json.dumps({"hook_event_name": name, "session_id": "m"}).encode(),
+                   timeout=20, check=True)
+
+
+event("UserPromptSubmit")
+st = json.loads(state.read_text(encoding="utf-8"))
+st["turns"]["claude:m"] -= 100
+state.write_text(json.dumps(st), encoding="utf-8")
+event("UserPromptSubmit")
+got.clear()
+event("Stop")
+time.sleep(2)
+check(got == [defaults["done"]] or got[:1] == [defaults["done"]] and got[1:] == ["wakedark:120"], f"中途来消息不会清零计时：{got}")
+lb.save_light_settings({}, 1)
+time.sleep(5)
+got.clear()
+event("UserPromptSubmit")
+event("Stop")
+time.sleep(2)
+check([g for g in got if not g.startswith("wakedark")] == [defaults["done"]], f"设成 1 秒时，很短的任务也亮，1 分钟内不受去重影响：{got}")
+real_send, tries = [], []
+
+
+def flaky(p):
+    tries.append(p)
+    if len(tries) < 3:
+        raise RuntimeError("断网")
+    real_send.append(p)
+    return {}
+
+
+os.environ["PIXMOB_STATE_DIR"] = tempfile.mkdtemp()
+pc.turn_begin("claude", "r")
+pc.notify_turn_done("claude", "r", min_turn_s=1)
+pc.run_controller(flaky, idle_exit_s=0.5, log=lambda _m: None)
+check(real_send == [defaults["done"]], "发送失败会自动重试")
+
 print("\nFAILS", fails)
 sys.exit(1 if fails else 0)

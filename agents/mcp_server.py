@@ -151,7 +151,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "name": "wake_wristband",
         "description": (
             "唤醒已休眠的手环（ESP32 重新上电后或之前发过 sleep 时需要）。"
-            "过程约 36 秒，立即返回；期间不要发其他灯效，否则会打断唤醒。"
+            "过程约 36 秒，立即返回。一般不需要调用：发灯时 ESP32 会自动先唤醒手环。"
         ),
         "inputSchema": {"type": "object", "properties": {}},
     },
@@ -164,7 +164,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                 "sleep_power_save": {
                     "type": "boolean",
                     "default": False,
-                    "description": "为 true 时停止防休眠心跳，手环约 15 秒后深度休眠（再次使用需 wake_wristband）。",
+                    "description": "为 true 时停止防休眠心跳，手环约 15 秒后深度休眠（下次发灯会自动唤醒，约晚 38 秒）。",
                 }
             },
         },

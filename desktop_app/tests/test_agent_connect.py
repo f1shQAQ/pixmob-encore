@@ -116,7 +116,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        got.append((self.headers.get("Authorization"), body["payload"]))
+        if not body["payload"].startswith("wakedark"):  # 唤醒手环的指令由 test_power_save.py 检查
+            got.append((self.headers.get("Authorization"), body["payload"]))
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b'{"ok": true}')

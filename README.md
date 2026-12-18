@@ -103,6 +103,8 @@ Grok Bot 在云端运行，不能一键接入：点弹窗里 Grok Bot 一栏的�
 python agents/integrations/install_hooks.py install claude codex antigravity
 ```
 
+为了省电，手环平时是睡着的，给 agent 发消息时会自动叫醒（约 38 秒，不发光），全部做完 2 分钟后再睡。不到 38 秒就做完的任务，灯会晚一点亮。详见[省电说明](docs/wireless.md#省电干活时叫醒闲下来就睡)。
+
 支持 Claude Code、Codex、Grok Build、Antigravity 和 DeepSeek Harness，详细步骤见[安装指南](agents/integrations/INSTALL.md)。
 
 ## 文档
@@ -134,7 +136,7 @@ pixmob-encore
 <details>
 <summary>手环没有反应</summary>
 
-深睡的手环要连续唤醒 35～40 秒才会亮。把手环贴近天线，点「一键唤醒手环 (40s)」，等它亮起彩虹光。
+先看桌面控制台有没有故障提示，再换一颗新电池试试。深睡的手环要连续唤醒 35～40 秒才会亮。把手环贴近天线，点「一键唤醒手环 (40s)」，等它亮起彩虹光。
 
 </details>
 
