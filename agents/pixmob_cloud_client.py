@@ -1360,6 +1360,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = _build_arg_parser()
     args = parser.parse_args(argv)
 
+    # 非中文 Windows 的默认编码写不了中文，一打印就会崩溃；后台进程的日志统一用 UTF-8
+    for stream in (sys.stdout, sys.stderr):
+        with suppress(AttributeError, ValueError):
+            stream.reconfigure(errors="replace", **({"encoding": "utf-8"} if args.action == "_controller" else {}))
+
     if args.action == "gen-secret":
         print(generate_hmac_secret())
         return 0

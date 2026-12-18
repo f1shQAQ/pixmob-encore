@@ -18,6 +18,7 @@ for key in ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "PIXMOB_CONFIG", "PIXMOB_STATE_DI
             "BEMFA_UID", "BEMFA_TOPIC", "PIXMOB_SECRET"):
     os.environ.pop(key, None)
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
+os.environ["PYTHONIOENCODING"] = "cp1252"  # 子进程按非中文 Windows 的编码运行
 
 if len(sys.argv) > 1:
     import shutil
@@ -126,6 +127,8 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 lb.save_desktop_config({"hmac_secret": "s3cret", "local_api_port": srv.server_port})
 ok, text = acd.run_light_test(hold_s=2.0)
 check(ok, text)
+if not ok:
+    print((home / ".pixmob_state" / "controller.log").read_bytes().decode("utf-8", errors="replace"))
 check(len(got) >= 2 and "FFA200" in got[0][1].upper() and all(a == "Bearer s3cret" for a, _ in got),
       f"先琥珀后结果灯：{[p for _, p in got]}")
 
