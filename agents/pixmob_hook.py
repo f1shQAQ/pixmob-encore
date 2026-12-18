@@ -407,12 +407,18 @@ def _default_output(harness: str, event: str) -> Any:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if getattr(sys, "frozen", False) and "_controller" in argv:
+        # 打包版只有这一个程序，后台控制进程也由它启动（见 ensure_controller）
+        from pixmob_cloud_client import main as client_main
+
+        return client_main(argv)
     flag = (argv[0] if argv else "generic").strip().lower()
     forced_event = argv[1] if len(argv) > 1 else ""
 
     payload: dict[str, Any] = {}
     try:
-        raw = sys.stdin.read()
+        # agent 发来的是 UTF-8；中文 Windows 的 sys.stdin 默认按 GBK 解码，遇到中文会读坏整个事件
+        raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
         parsed = json.loads(raw) if raw.strip() else {}
         payload = parsed if isinstance(parsed, dict) else {}
     except Exception:
@@ -436,8 +442,8 @@ def main(argv: list[str] | None = None) -> int:
     via = "" if harness == flag else f" (配置为 {flag}，按事件内容识别)"
     _hook_log(f"{harness}{via} {event or '-'} | 字段={sorted(payload)[:14]} | {action}")
     if out is not None:
-        sys.stdout.write(json.dumps(out, ensure_ascii=False))
-        sys.stdout.flush()
+        sys.stdout.buffer.write(json.dumps(out, ensure_ascii=False).encode("utf-8"))
+        sys.stdout.buffer.flush()
     return 0
 
 

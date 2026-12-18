@@ -15,9 +15,10 @@ PixMob 审批灯 hook 一键安装 / 卸载
 
 安全约定:
     - 修改前把原文件备份为 <文件名>.pixmob-backup-<时间>
-    - 只增删命令里含 pixmob_hook.py 的条目，你自己的其他 hook 原样保留；重复安装不会重复添加
+    - 只增删命令里调用 pixmob_hook 的条目，你自己的其他 hook 原样保留；重复安装不会重复添加
     - 原文件不是合法 JSON 时直接停止，不做任何修改
     - 命令使用当前 Python 解释器的绝对路径，避免 agent 运行 hook 时在 PATH 里找不到 python
+    - 打包版桌面控制台没有 Python，改用随包附带的独立 hook 程序，安装时解压到 ~/.pixmob_hook/<版本>/
     - 不会打印配置文件的内容（里面可能有密钥），只显示要增删哪些事件
 """
 
@@ -28,14 +29,20 @@ import copy
 import json
 import os
 import re
+import shutil
 import sys
+import tarfile
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
-HERE = Path(__file__).resolve().parent
+FROZEN = bool(getattr(sys, "frozen", False))  # 在打包版桌面控制台里运行
+HERE = Path(sys._MEIPASS) / "agents" / "integrations" if FROZEN else Path(__file__).resolve().parent
 HOOK_SCRIPT = HERE.parent / "pixmob_hook.py"
-MARKER = "pixmob_hook.py"
+HOOK_ARCHIVE = HERE.parent / "pixmob_hook.tar.gz"  # 只有打包版里有，由 packaging/pixmob.spec 生成
+HOOK_VERSION = HERE.parent / "pixmob_hook.version"  # 同上；hook 源码变了才会变
+MARKER_RE = re.compile(r"""pixmob_hook(\.py|\.exe)?["']?(\s|$)""")  # 源码版和打包版的命令都能认出来
 AG_KEY = "pixmob-approval-light"
 AGENTS = ("claude", "codex", "grok", "antigravity", "dsh")
 
@@ -57,17 +64,72 @@ def _posix(p: Path | str) -> str:
     return str(p).replace("\\", "/")
 
 
+def _no_space(p: Path | str) -> str:
+    """路径带空格时换成 Windows 短路径（8.3 格式）；换不了就原样返回。"""
+    if " " in str(p) and os.name == "nt":
+        import ctypes
+
+        buf = ctypes.create_unicode_buffer(1024)
+        if 0 < ctypes.windll.kernel32.GetShortPathNameW(str(p), buf, len(buf)) < len(buf):
+            return _posix(buf.value)
+    return _posix(p)
+
+
+def python_exe() -> Path:
+    exe = Path(sys.executable)
+    # 桌面控制台由 pythonw 启动，但 hook 要读写标准输入输出，必须用同目录的 python.exe
+    if exe.name.lower() == "pythonw.exe" and exe.with_name("python.exe").is_file():
+        return exe.with_name("python.exe")
+    return exe
+
+
 def python_cmd() -> str:
-    exe = _posix(sys.executable)
+    exe = _no_space(python_exe())
     # 解释器路径带空格时各家 shell 的引号规则不一致（PowerShell 需要 & 调用），退回 PATH 里的 python
     return "python" if " " in exe else exe
 
 
+def bundled_hook_exe() -> Path:
+    # 每个版本一个目录：旧版可能正被 agent 使用，Windows 上无法覆盖
+    name = "pixmob_hook.exe" if os.name == "nt" else "pixmob_hook"
+    return Path.home() / ".pixmob_hook" / HOOK_VERSION.read_text(encoding="ascii").strip() / name
+
+
+def ensure_hook_runtime() -> None:
+    """确认 hook 程序可用；打包版第一次接入时解压到用户目录。"""
+    if not FROZEN:
+        if not HOOK_SCRIPT.is_file():
+            raise InstallError(f"找不到 {HOOK_SCRIPT}，请确认 integrations 目录还在 agents 下面")
+        return
+    if not (HOOK_ARCHIVE.is_file() and HOOK_VERSION.is_file()):
+        raise InstallError("安装包里缺少 hook 程序，请重新下载桌面控制台")
+    exe = bundled_hook_exe()
+    if exe.is_file():
+        return
+    root = exe.parent.parent
+    root.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="tmp-", dir=root))
+    try:
+        with tarfile.open(HOOK_ARCHIVE) as tar:
+            tar.extractall(tmp / "x", filter="data")
+        os.replace(tmp / "x", exe.parent)  # 整个目录一次到位，不会留下解压一半的程序
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def hook_argv(agent: str) -> list[str]:
+    """直接启动 hook 进程用的参数（不经过 shell）。"""
+    if FROZEN:
+        return [str(bundled_hook_exe()), agent]
+    return [str(python_exe()), str(HOOK_SCRIPT), agent]
+
+
 def hook_command(agent: str) -> str:
-    script = _posix(HOOK_SCRIPT)
-    if " " in script:
-        script = f'"{script}"'
-    return f"{python_cmd()} {script} {agent}"
+    """写进 agent 配置的命令行。"""
+    target = _no_space(bundled_hook_exe() if FROZEN else HOOK_SCRIPT)
+    if " " in target:
+        target = f'"{target}"'
+    return f"{target} {agent}" if FROZEN else f"{python_cmd()} {target} {agent}"
 
 
 def target_path(agent: str) -> Path:
@@ -141,10 +203,10 @@ def _write_json(path: Path, data: dict[str, Any]) -> Path | None:
 # ======================== 生成我们的 hook 条目 ========================
 
 def _with_command(node: Any, command: str) -> Any:
-    """把样例里所有含 pixmob_hook.py 的 command 换成本机的实际命令。"""
+    """把样例里所有调用 pixmob_hook 的 command 换成本机的实际命令。"""
     if isinstance(node, dict):
         out = {k: _with_command(v, command) for k, v in node.items()}
-        if isinstance(out.get("command"), str) and MARKER in out["command"]:
+        if isinstance(out.get("command"), str) and MARKER_RE.search(out["command"]):
             out["command"] = command
         return out
     if isinstance(node, list):
@@ -158,7 +220,7 @@ def our_block(agent: str) -> dict[str, Any]:
 
 
 def _is_ours(handler: Any) -> bool:
-    return isinstance(handler, dict) and MARKER in str(handler.get("command", ""))
+    return isinstance(handler, dict) and bool(MARKER_RE.search(str(handler.get("command", ""))))
 
 
 def _strip_ours(hooks: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
@@ -211,7 +273,8 @@ def _merge_events(agent: str, install: bool, dry_run: bool) -> str:
 
     if agent == "codex":
         cfg = path.parent / "config.toml"
-        if install and cfg.is_file() and re.search(r"^\s*\[\[?hooks[.\]]", cfg.read_text(encoding="utf-8", errors="replace"), re.M):
+        # [hooks.state…] 只是 Codex 记录的信任状态，不是 hook 定义
+        if install and cfg.is_file() and re.search(r"^\s*\[\[?hooks(?!\.state\b)[.\]]", cfg.read_text(encoding="utf-8", errors="replace"), re.M):
             raise InstallError(
                 f"{cfg} 里已经有 [hooks] 配置。Codex 不建议同一层同时用 config.toml 和 hooks.json，"
                 f"请参照 codex.hooks.json 手动把条目写成 TOML 加到 config.toml"
@@ -315,6 +378,8 @@ def _dsh(install: bool, dry_run: bool, profile: str) -> str:
 
 def run(action: str, agent: str, dry_run: bool, force: bool, profile: str) -> str:
     install = action == "install"
+    if install and not dry_run:
+        ensure_hook_runtime()
     if agent in ("claude", "codex"):
         msg = _merge_events(agent, install, dry_run)
         if agent == "codex" and install and not dry_run:
@@ -334,6 +399,45 @@ def run(action: str, agent: str, dry_run: bool, force: bool, profile: str) -> st
     raise InstallError(f"不支持的 agent: {agent}")
 
 
+def _our_commands(hooks: Any) -> set[tuple[str, str]]:
+    """{(事件, 命令)}：只比较这两样，用户自己调过的 matcher / timeout 不算差异。"""
+    found: set[tuple[str, str]] = set()
+
+    def walk(event: str, node: Any) -> None:
+        if isinstance(node, list):
+            for v in node:
+                walk(event, v)
+        elif isinstance(node, dict):
+            if _is_ours(node):
+                found.add((event, node["command"]))
+            walk(event, node.get("hooks"))
+
+    for event, groups in (hooks.items() if isinstance(hooks, dict) else ()):
+        walk(event, groups)
+    return found
+
+
+def hook_state(agent: str) -> str:
+    """claude / codex / antigravity / grok 的接入状态。
+
+    'installed' 已接入；'stale' 有 PixMob 条目，但不完整、被停用或指向另一份程序；'missing' 未接入。
+    配置文件读不了时抛 InstallError。
+    """
+    data = _load_json(target_path(agent)) or {}
+    wanted = our_block(agent)
+    if agent == "antigravity":
+        have, wanted = data.get(AG_KEY), wanted[AG_KEY]
+        if have is None:
+            return "missing"
+        if not isinstance(have, dict) or have.get("enabled") is False:
+            return "stale"
+    else:
+        have, wanted = data.get("hooks"), wanted["hooks"]
+        if not _has_ours(have):
+            return "missing"
+    return "installed" if _our_commands(have) == _our_commands(wanted) else "stale"
+
+
 def status() -> str:
     lines = [
         f"hook 命令：{hook_command('<agent>')}",
@@ -346,14 +450,7 @@ def status() -> str:
             continue
         path = target_path(agent)
         try:
-            data = _load_json(path)
-            if agent == "grok":
-                installed = path.is_file()
-            elif agent == "antigravity":
-                installed = bool(data) and AG_KEY in data
-            else:
-                installed = bool(data) and _has_ours(data.get("hooks"))
-            state = "已安装" if installed else "未安装"
+            state = {"installed": "已安装", "stale": "需要重装", "missing": "未安装"}[hook_state(agent)]
         except InstallError as exc:
             state = f"无法读取：{exc}"
         found = "检测到" if agent_detected(agent) else "未检测到"

@@ -80,7 +80,15 @@ flowchart TB
 | 冰蓝双闪 / 金色三连闪 / 红白爆闪 | 一般 / 重要 / 紧急提醒 |
 | 紫色慢闪三下 | 耗时任务做完了 |
 
-先完成[无线配网](docs/wireless.md)，再把这段话发给你的 agent，让它自己接入：
+**最简单的办法**：在桌面控制台点右上角「🤖 接入 Agent」，一键接入 Claude Code、Codex 和 Antigravity，不需要装 Python。接入后按弹窗里的「下一步」操作，再点「测试手环灯」确认。
+
+Grok Bot 在云端运行，不能一键接入：点弹窗里 Grok Bot 一栏的「接入指南」，复制填好参数的提示词发给它。
+
+每个场景亮什么灯都可以自己改：点弹窗里的「🎨 灯效设置」，调整开关、颜色、闪法、快慢和时长，保存后下一次亮灯就生效。上表是默认灯效。
+
+没有配置[无线配网](docs/wireless.md)时，需要保持控制台打开并用 USB 连接 ESP32，手环才会亮。
+
+也可以把这段话发给你的 agent，让它自己接入：
 
 ```text
 请把你自己接入我的 PixMob 手环，让你等我批准时手环自动亮灯。
@@ -89,7 +97,7 @@ flowchart TB
 再给你自己装 hook，最后告诉我怎么验证。
 ```
 
-也可以自己运行安装脚本：
+或者自己运行安装脚本：
 
 ```bash
 python agents/integrations/install_hooks.py install claude codex antigravity

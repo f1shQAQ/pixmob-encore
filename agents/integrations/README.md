@@ -86,6 +86,7 @@ python agents/integrations/install_hooks.py install claude codex antigravity
 | `approval_risk_patterns` | 内置列表 | Antigravity 高风险规则（正则列表，大小写不敏感），**替换**内置列表 |
 | `approval_risk_patterns_extra` | 无 | 在内置列表基础上**追加**规则 |
 | `antigravity_risky_decision` | `force_ask` | 改成 `ask` 则尊重你之前点过的「始终允许」，但那时就不一定弹窗了 |
+| `light_scenes` | 无 | 自定义每个场景的灯效，建议在桌面控制台「接入 Agent → 灯效设置」里改；没写的场景用默认灯效 |
 | `done_min_turn_s` | `60` | 一轮工作超过多少秒，结束时才自动闪完成灯；`0` 关闭 |
 | `alert_quiet_hours` / `alert_utc_offset` | 无 | 提醒灯免打扰时段（`urgent` 不受限） |
 

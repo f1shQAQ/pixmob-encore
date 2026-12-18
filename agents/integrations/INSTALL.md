@@ -2,6 +2,8 @@
 
 以下命令都在仓库根目录运行，Windows 用 PowerShell，macOS / Linux 用终端并把 `python` 换成 `python3`。
 
+> **不想用命令行：** 在桌面控制台点右上角「🤖 接入 Agent」，可以一键完成第 2 步的安装和卸载（Claude Code、Codex、Antigravity），打包版不需要 Python。装完仍要做 2.2 里各 agent 的收尾。
+
 ## 先看要装什么
 
 | 步骤 | 装完得到什么 | 要不要装 |
@@ -85,7 +87,7 @@ python agents/integrations/install_hooks.py install claude codex antigravity
 这个脚本会做这些事：
 
 - **先备份。** 每个要改的文件都会先存一份 `<文件名>.pixmob-backup-<时间>`，放在原文件旁边。
-- **只动自己的条目。** 只增删命令里含 `pixmob_hook.py` 的条目，你已有的 hook 原样保留。重复运行不会重复添加。
+- **只动自己的条目。** 只增删命令里调用 `pixmob_hook` 的条目，你已有的 hook 原样保留。重复运行不会重复添加。
 - **用绝对路径。** 命令里写的是 Python 解释器的完整路径，agent 运行 hook 时不依赖 PATH。
 - **遇到坏文件就停。** 原文件不是合法 JSON 时，什么都不改并提示你。
 - **会重排格式。** 合并后的 JSON 统一用 2 空格缩进，内容不变；介意的话备份文件里有原样。
@@ -296,4 +298,5 @@ npx @deepseek-ai/dsh plugin --profile web remove dsh-pixmob-approval
 
 - **MCP 和规则：** 删掉第 3 步加的那几段。
 - **从备份恢复：** 配置文件旁边的 `*.pixmob-backup-*` 都是安装前的原样，复制回去就能还原。
+- **打包版的 hook 程序：** 放在 `~/.pixmob_hook`，卸载所有 agent 的 hook 并重启它们之后可以删除。
 - **清空运行状态：** 先运行 `python agents/pixmob_cloud_client.py off`，再删除 `~/.pixmob_state` 目录。

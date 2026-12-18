@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from agent_connect_dialog import AgentConnectDialog
 from audio_capture import (
     IS_MACOS,
     AudioCaptureDevice,
@@ -46,6 +47,7 @@ from audio_engine import AnalysisFrame, MusicLightEngine, THEMES
 from band_calibration_dialog import BandCalibrationDialog
 from band_model import BandCalibration, BandSimulator
 from kaitak_show import KaitakShow
+from light_scene_dialog import LightSceneDialog
 from local_bridge import (
     LocalControlHttpServer,
     LocalFxRunner,
@@ -384,13 +386,17 @@ class PixMobDesktopWindow(QMainWindow):
         self.btn_wireless.setToolTip("点击打开：巴法云 & Grok Bot 安全联动 · 配网 / HMAC 密钥 / 云端实测 / 公网屏蔽")
         self.btn_wireless.setCursor(Qt.CursorShape.PointingHandCursor)
         self.cloud_badge = self.btn_wireless
+        self.btn_agents = QPushButton("🤖 接入 Agent")
+        self.btn_agents.setObjectName("WirelessBtn")
+        self.btn_agents.setToolTip("接入 Claude Code / Codex / Antigravity / Grok Bot：等你批准时手环自动亮灯")
+        self.btn_agents.setCursor(Qt.CursorShape.PointingHandCursor)
         self.esp_badge = QLabel("ESP32 未连接")
         self.esp_badge.setObjectName("Badge")
         self.bpm_badge = QLabel("BPM --")
         self.bpm_badge.setObjectName("Badge")
         self.beat_badge = QLabel("● BEAT")
         self.beat_badge.setObjectName("BeatOff")
-        for w in (self.btn_wireless, self.esp_badge, self.bpm_badge, self.beat_badge):
+        for w in (self.btn_agents, self.btn_wireless, self.esp_badge, self.bpm_badge, self.beat_badge):
             header.addWidget(w, 0, Qt.AlignmentFlag.AlignVCenter)
         header_box.addLayout(header)
         header_box.addWidget(sub_lbl)
@@ -628,6 +634,11 @@ class PixMobDesktopWindow(QMainWindow):
 
         # ---- 无线 / 巴法云 & Grok Bot 安全联动：改为按钮弹窗，不占主界面 ----
         self.wireless_dialog = self._build_wireless_dialog()
+        self.agent_dialog = AgentConnectDialog(
+            self, self._wrap_card_layout, self._prepare_agent_config, self.bridge.log_received.emit,
+            self._open_light_dialog, self._open_wireless_dialog,
+        )
+        self.light_dialog = LightSceneDialog(self, WristbandPreviewWidget, self._try_light, self._append_log)
 
         # ---- 底部串口与状态日志 (固定在底部) ----
         self.log_box = QPlainTextEdit()
@@ -732,7 +743,45 @@ class PixMobDesktopWindow(QMainWindow):
         return dlg
 
     def _open_wireless_dialog(self) -> None:
-        dlg = self.wireless_dialog
+        self._show_centered(self.wireless_dialog)
+
+    def _open_agent_dialog(self) -> None:
+        self.agent_dialog.refresh()
+        self._show_centered(self.agent_dialog)
+
+    def _open_light_dialog(self) -> None:
+        if not self.light_dialog.isVisible():
+            self.light_dialog.load()
+        self._show_centered(self.light_dialog)
+
+    def _try_light(self, payload: str) -> str:
+        """灯效设置里的「试灯」：有线优先，否则走巴法云；都没有就只看窗口里的虚拟手环。"""
+        if self.serial.is_connected:
+            self._play_local_fx(payload)
+            return "已通过 USB 发给手环"
+        cfg = load_desktop_config()
+        if not cfg.get("bemfa_uid"):
+            return "没有连接 ESP32，只在上方虚拟手环预览"
+
+        def worker() -> None:
+            try:
+                PixMobCloudClient(
+                    bemfa_uid=cfg["bemfa_uid"], bemfa_topic=cfg["bemfa_topic"], hmac_secret=cfg["hmac_secret"]
+                ).send_command(payload, prefer="cloud")
+            except Exception as exc:
+                self.bridge.log_received.emit(f"[试灯] 巴法云推送失败: {exc}")
+
+        threading.Thread(target=worker, name="PixMobTryLight", daemon=True).start()
+        return "已通过巴法云发给手环"
+
+    def _prepare_agent_config(self) -> None:
+        """hook 从配置文件读密钥：首次启动自动生成的密钥可能还没存过，接入前补存。"""
+        saved = load_desktop_config()
+        if not saved.get("hmac_secret"):
+            saved["hmac_secret"] = self._current_hmac_secret
+            save_desktop_config(saved)
+
+    def _show_centered(self, dlg: QDialog) -> None:
         if not dlg.isVisible():
             dlg.adjustSize()
             # 居中于主窗口
@@ -856,7 +905,7 @@ class PixMobDesktopWindow(QMainWindow):
                 font-weight: 700;
                 color: #ffffff;
             }
-            QComboBox, QLineEdit {
+            QComboBox, QLineEdit, QAbstractSpinBox {
                 background-color: #1b1e2e;
                 border: 1px solid #2f3552;
                 border-radius: 7px;
@@ -961,6 +1010,7 @@ class PixMobDesktopWindow(QMainWindow):
 
         # 无线配网与云端测试信号
         self.btn_wireless.clicked.connect(self._open_wireless_dialog)
+        self.btn_agents.clicked.connect(self._open_agent_dialog)
         self.btn_gen_secret.clicked.connect(self._on_generate_secret)
         self.btn_save_wireless.clicked.connect(self._on_save_and_flash_wireless)
         self.btn_cloud_test.clicked.connect(self._on_cloud_loop_test)
@@ -1132,6 +1182,9 @@ class PixMobDesktopWindow(QMainWindow):
         if self.chk_publock.isChecked():
             self._append_log(f"[本地API] 当前勾选了屏蔽无线/外部指令，已忽略: {payload}")
             return
+        self._play_local_fx(payload)
+
+    def _play_local_fx(self, payload: str) -> None:
         try:
             kind = self._local_fx.start(payload)
         except Exception as exc:

@@ -6,7 +6,10 @@
 2. **实时提醒灯**：配合 Grok 读 X / 实时信息，按 `info`（冰蓝双闪）/ `notable`（金色三连闪）/ `urgent`（红白爆闪）分级提醒；按事件 key 去重，支持免打扰时段。
 3. **任务完成灯**：耗时任务做完时紫色慢闪三下。Grok Bot 按技能说明在长任务结束时自己发；装了 hook 的 agent（Claude Code / Codex / Grok Build / Antigravity）在一轮工作超过 60 秒后结束时自动发。
 
+以上是默认灯效，可以在桌面控制台「接入 Agent → 灯效设置」里逐个修改。自定义只对读取本机 `~/.pixmob_config.json` 的工具生效，在云端运行的 Grok Bot 仍用默认灯效。
+
 - **[`grok/SKILL.md`](grok/SKILL.md)**：给 Grok 的技能说明（灯语表、调用顺序、定时任务模板）。
+- **免附件安装**：桌面控制台「接入 Agent → Grok Bot → 接入指南」可以一键复制填好参数的提示词（取自 [`grok/GROK_INSTALL_PROMPT_NOFILE.md`](grok/GROK_INSTALL_PROMPT_NOFILE.md)）。
 - **[`grok/GROK_INSTALL_PROMPT.md`](grok/GROK_INSTALL_PROMPT.md)**：连同脚本作为附件发给 Grok 的一键安装提示词。
 - **[`pixmob_cloud_client.py`](pixmob_cloud_client.py)**：单文件 CLI 与 SDK：
   ```powershell

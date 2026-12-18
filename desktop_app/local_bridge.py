@@ -78,6 +78,14 @@ def save_desktop_config(cfg: dict[str, Any]) -> Path:
     return CONFIG_PATH
 
 
+def save_light_settings(scenes: dict[str, Any], done_min_turn_s: float) -> None:
+    """保存「灯效设置」：只动这两个键，hook 和 MCP 下次发灯时自动读到。"""
+    cfg = _read_json(CONFIG_PATH)
+    cfg["light_scenes"] = scenes
+    cfg["done_min_turn_s"] = done_min_turn_s
+    _write_json_atomic(CONFIG_PATH, cfg)
+
+
 def hex6_to_rgb(hex6: str) -> tuple[int, int, int]:
     c = normalize_hex_color(hex6)
     return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
@@ -369,4 +377,5 @@ __all__ = [
     "load_desktop_config",
     "payload_pulse",
     "save_desktop_config",
+    "save_light_settings",
 ]

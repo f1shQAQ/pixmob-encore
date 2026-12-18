@@ -170,9 +170,14 @@ def normalize_outcome(outcome: str) -> str:
     return key
 
 
-def payload_approval_wait(escalated: bool = False) -> str:
-    """琥珀呼吸：正常 950ms 周期；无人理会升级后 450ms 急促呼吸。"""
-    return f"pulse:{APPROVAL_COLOR},{HOLD_FX_MS},{450 if escalated else 950}"
+def payload_approval_wait(escalated: bool = False, cfg: dict[str, Any] | None = None) -> str:
+    """等待灯：默认琥珀呼吸，无人理会升级后变急促。两种都被用户关掉时返回空串；只关了急促的则保持普通等待灯。"""
+    cfg = load_local_config() if cfg is None else cfg
+    if escalated:
+        scene = light_scene("escalated", cfg)
+        if scene["enabled"]:
+            return scene["payload"]
+    return light_scene("waiting", cfg)["payload"]
 
 
 # ======================== 实时提醒灯：常量 ========================
@@ -199,6 +204,105 @@ ALERT_LEVELS: dict[str, dict[str, Any]] = {
         "description": "紫色慢闪三下（最后一下长，约 2.5 秒）：你交代的耗时任务做完了",
     },
 }
+
+# ======================== 场景灯效：默认值与用户自定义 ========================
+# 用户在桌面控制台「灯效设置」里改过的项存在配置文件的 light_scenes 里：
+#   {"approved": {"enabled": true, "effect": "pulse", "color": "00FF55", "speed": "normal", "duration_s": 4}, ...}
+# 没改过的场景沿用上面手工调好的灯语。
+
+LIGHT_EFFECTS = {"pulse": "呼吸", "solid": "常亮", "flash1": "单闪", "flash2": "双闪", "flash3": "三连闪", "strobe": "爆闪"}
+LIGHT_SPEEDS = {"slow": "慢", "normal": "中", "fast": "快"}
+LIGHT_MIN_S, LIGHT_MAX_S = 1.0, MAX_DURATION_MS / 1000
+HOLD_SCENES = ("waiting", "escalated")  # 一直亮到有结果，时长不由用户设置
+_PULSE_MS = {"slow": 1600, "normal": 950, "fast": 450}
+_STROBE_MS = {"slow": 300, "normal": 160, "fast": 100}
+_FLASH_MS = {"slow": 500, "normal": 250, "fast": 120}
+
+
+def _scene(label: str, effect: str, color: str, speed: str, duration_s: float) -> dict[str, Any]:
+    return {"label": label, "enabled": True, "effect": effect, "color": color, "speed": speed, "duration_s": duration_s}
+
+
+LIGHT_SCENES: dict[str, dict[str, Any]] = {
+    "waiting": _scene("等你批准", "pulse", APPROVAL_COLOR, "normal", 20.0),
+    "escalated": _scene("等了超过 2 分钟", "pulse", APPROVAL_COLOR, "fast", 20.0),
+    "approved": _scene("已批准", "pulse", "00FF55", "normal", 4.0),
+    "rejected": _scene("已拒绝", "strobe", "FF0018", "normal", 3.5),
+    "expired": _scene("等待超时，没人答复", "flash3", APPROVAL_COLOR, "slow", 2.0),
+    "done": _scene("任务做完了", "flash3", "B400FF", "slow", 2.5),
+    "info": _scene("一般提醒", "flash2", "00C8FF", "normal", 3.0),
+    "notable": _scene("重要提醒", "flash3", "FFB800", "normal", 6.0),
+    "urgent": _scene("紧急提醒", "strobe", "FF0018", "fast", 10.0),
+}
+
+
+def _default_light(key: str) -> tuple[str, float, str]:
+    """返回 (负载, 秒数, 说明)。"""
+    if key in HOLD_SCENES:
+        period = 450 if key == "escalated" else 950
+        return f"pulse:{APPROVAL_COLOR},{HOLD_FX_MS},{period}", HOLD_FX_MS / 1000, "琥珀呼吸：等待批准"
+    if key in APPROVAL_OUTCOMES:
+        o = APPROVAL_OUTCOMES[key]
+        return o["payload"], o["duration_s"], o["description"]
+    a = ALERT_LEVELS[key]
+    return a["payload"], a["duration_ms"] / 1000, a["description"]
+
+
+def light_scene_settings(key: str, cfg: dict[str, Any]) -> dict[str, Any]:
+    """合并默认值和用户自定义；配置里写坏的字段忽略，用默认值。"""
+    out = dict(LIGHT_SCENES[key])
+    scenes = cfg.get("light_scenes")
+    custom = scenes.get(key) if isinstance(scenes, dict) else None
+    if not isinstance(custom, dict):
+        return out
+    if isinstance(custom.get("enabled"), bool):
+        out["enabled"] = custom["enabled"]
+    if custom.get("effect") in LIGHT_EFFECTS:
+        out["effect"] = custom["effect"]
+    if custom.get("speed") in LIGHT_SPEEDS:
+        out["speed"] = custom["speed"]
+    with suppress(KeyError, TypeError, ValueError):
+        out["color"] = normalize_hex_color(custom["color"])
+    if key not in HOLD_SCENES:
+        with suppress(KeyError, TypeError, ValueError):
+            out["duration_s"] = max(LIGHT_MIN_S, min(LIGHT_MAX_S, float(custom["duration_s"])))
+    return out
+
+
+def light_payload(key: str, settings: dict[str, Any]) -> tuple[str, float]:
+    """把一个场景的设置变成固件指令，返回 (负载, 秒数)。"""
+    base = LIGHT_SCENES[key]
+    color, speed, effect = settings["color"], settings["speed"], settings["effect"]
+    if all(settings[k] == base[k] for k in ("effect", "speed", "duration_s")):
+        payload, duration_s, _ = _default_light(key)  # 节奏没改：沿用默认灯语，只换颜色
+        return payload.replace(base["color"], color), duration_s
+    ms = clamp_duration_ms(settings["duration_s"] * 1000)
+    if effect == "solid":
+        payload = f"solid:{color},{ms}"
+    elif effect == "pulse":
+        payload = f"pulse:{color},{ms},{_PULSE_MS[speed]}"
+    elif effect == "strobe":
+        payload = f"strobe:{color},{ms},{_STROBE_MS[speed]}"
+    else:
+        step = _FLASH_MS[speed]
+        on = f"{color}@{step}"
+        steps = f",000000@{step},".join([on] * int(effect[-1]))
+        payload = f"showL:{ms}:{steps},000000@1000"
+    return payload, ms / 1000
+
+
+def light_scene(key: str, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    """某个场景现在该发什么灯：{enabled, payload, duration_s, description}；被关掉时 payload 为空串。"""
+    s = light_scene_settings(key, load_local_config() if cfg is None else cfg)
+    if not s["enabled"]:
+        return {"enabled": False, "payload": "", "duration_s": 0.0, "description": f"{s['label']}：用户已关闭这个灯"}
+    payload, duration_s = light_payload(key, s)
+    description = _default_light(key)[2]
+    if s != LIGHT_SCENES[key]:
+        description = f"{s['label']}（用户自定义：#{s['color']} {LIGHT_EFFECTS[s['effect']]}，约 {duration_s:g} 秒）"
+    return {"enabled": True, "payload": payload, "duration_s": duration_s, "description": description}
+
+
 ALERT_DEFAULT_DEDUPE_S = 6 * 3600
 ALERT_KEY_RETENTION_S = 7 * 24 * 3600
 DONE_RECENT_S = 60.0          # 1 分钟内已闪过完成灯就不再重复 (模型自己发过 / 多个 hook 同时触发)
@@ -687,8 +791,10 @@ def _enqueue_flash(
     if queue and queue[-1].get("label") == label:
         return
     if payload is None:
-        payload = APPROVAL_OUTCOMES[label]["payload"]
-        duration_s = APPROVAL_OUTCOMES[label]["duration_s"]
+        scene = light_scene(label)
+        payload, duration_s = scene["payload"], scene["duration_s"]
+    if not payload:
+        return  # 用户关掉了这个场景
     queue.append({"payload": payload, "duration_s": float(duration_s or 1.0), "label": label})
     del queue[:-MAX_QUEUED_FLASHES]
 
@@ -783,8 +889,8 @@ def approval_resolve(
 
         removed = [(k, slots.pop(k)) for k in chosen]
         any_visible = any(_slot_visible(s, now) for _, s in removed)
-        payload = APPROVAL_OUTCOMES[key]["payload"]
-        flash = bool(payload) and (any_visible or (flash_if_none and not removed))
+        scene = light_scene(key) if key in LIGHT_SCENES else None  # cancelled 没有灯
+        flash = bool(scene and scene["payload"]) and (any_visible or (flash_if_none and not removed))
         if flash:
             _enqueue_flash(st, key)
         for k, s in removed:
@@ -800,7 +906,7 @@ def approval_resolve(
     return {
         "ok": True,
         "outcome": key,
-        "meaning": APPROVAL_OUTCOMES[key]["description"],
+        "meaning": scene["description"] if scene else APPROVAL_OUTCOMES[key]["description"],
         "resolved": [k for k, _ in removed],
         "had_pending_request": bool(removed),
         "reason": removed[0][1].get("reason", "") if removed else "",
@@ -897,13 +1003,16 @@ def notify_turn_done(
         return False, "完成灯已关闭 (done_min_turn_s <= 0)"
     if duration < min_turn_s:
         return False, f"本轮只用了 {int(duration)} 秒（不到 {int(min_turn_s)} 秒），不闪完成灯"
-    gate = AlertGate(cfg if cfg is not None else load_local_config())
+    cfg = load_local_config() if cfg is None else cfg
+    scene = light_scene("done", cfg)
+    if not scene["enabled"]:
+        return False, "完成灯已在灯效设置里关闭"
+    gate = AlertGate(cfg)
     reason = gate.skip_reason("done", "__done__", False, DONE_RECENT_S)
     if reason:
         return False, f"跳过完成灯：{reason}"
-    info = ALERT_LEVELS["done"]
     with _approvals_txn() as st:
-        _enqueue_flash(st, "done", info["payload"], info["duration_ms"] / 1000)
+        _enqueue_flash(st, "done", scene["payload"], scene["duration_s"])
         _log_event(st, "done", agent=agent, detail=f"{int(duration)}s")
     gate.record("__done__")
     return True, f"本轮用时 {int(duration)} 秒，排队播放完成灯"
@@ -945,7 +1054,13 @@ def ensure_controller(channel: str = "auto", dry_run: bool = False, config_path:
     beat = float(_read_json(state_dir() / "controller.json").get("beat") or 0.0)
     if time.time() - beat < CONTROLLER_BEAT_STALE_S:
         return False
-    argv = [sys.executable, str(Path(__file__).resolve()), "--channel", channel]
+    env = os.environ.copy()
+    argv = [sys.executable]
+    if getattr(sys, "frozen", False):
+        env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"  # 独立的新实例，不沿用当前进程的 PyInstaller 环境
+    else:
+        argv.append(str(Path(__file__).resolve()))
+    argv += ["--channel", channel]
     if dry_run:
         argv.append("--dry-run")
     if config_path:
@@ -953,7 +1068,7 @@ def ensure_controller(channel: str = "auto", dry_run: bool = False, config_path:
     argv.append("_controller")
     log_path = state_dir() / "controller.log"
     _trim_log(log_path)
-    _spawn_detached(argv, os.environ.copy(), log_path)
+    _spawn_detached(argv, env, log_path)
     return True
 
 
@@ -1032,11 +1147,16 @@ def run_controller(
                 if visible:
                     escalated = any(now - float(s["started_at"]) >= float(s["escalate_after_s"]) for s in visible)
                     if amber_until - now < refresh_margin or escalated != amber_escalated:
+                        payload = payload_approval_wait(escalated)
+                        if not payload:
+                            retry_at = now + 1.0  # 用户关掉了等待灯；结果灯照常播放
+                            time.sleep(tick_s)
+                            continue
                         try:
-                            send(payload_approval_wait(escalated))
+                            send(payload)
                             if amber_until <= 0.0:
                                 agents = ", ".join(sorted({str(s.get("agent", "?")) for s in visible}))
-                                log(f"琥珀灯亮起：{len(visible)} 个请求等待批准 ({agents})")
+                                log(f"等待灯亮起：{len(visible)} 个请求等待批准 ({agents})")
                             if escalated and not amber_escalated:
                                 log("有请求长时间无人答复，切换为急促呼吸")
                             amber_until = time.time() + fx_s
@@ -1147,16 +1267,20 @@ def send_alert(
     if lvl not in ALERT_LEVELS:
         raise ValueError(f"未知提醒级别 {level!r}，可选: {list(ALERT_LEVELS)}")
     key = key.strip()
-    gate = AlertGate(cfg if cfg is not None else load_local_config())
+    cfg = load_local_config() if cfg is None else cfg
+    scene = light_scene(lvl, cfg)
+    if not scene["enabled"]:
+        return {"ok": True, "sent": False, "skipped": "用户在灯效设置里关闭了这个灯", "level": lvl, "key": key}
+    gate = AlertGate(cfg)
     window = ALERT_DEFAULT_DEDUPE_S if dedupe_window_s is None else float(dedupe_window_s)
     reason = gate.skip_reason(lvl, key, force, window)
     if reason:
         return {"ok": True, "sent": False, "skipped": reason, "level": lvl, "key": key}
 
-    duration_s = ALERT_LEVELS[lvl]["duration_ms"] / 1000
+    duration_s = scene["duration_s"]
     # 先让审批控制进程让出这段时间 (含 1 秒网络余量)，提醒播完它会立即补回琥珀灯
     note_external_fx(duration_s + 1.0)
-    res = send(ALERT_LEVELS[lvl]["payload"])
+    res = send(scene["payload"])
     gate.record(key)
     if lvl == "done":
         gate.record("__done__")  # 1 分钟内 hook 不再重复闪完成灯
@@ -1166,8 +1290,8 @@ def send_alert(
         "level": lvl,
         "key": key,
         "summary": summary,
-        "meaning": ALERT_LEVELS[lvl]["description"],
-        "duration_ms": ALERT_LEVELS[lvl]["duration_ms"],
+        "meaning": scene["description"],
+        "duration_ms": int(duration_s * 1000),
     }
 
 
